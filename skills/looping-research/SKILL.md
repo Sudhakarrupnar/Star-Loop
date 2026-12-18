@@ -132,11 +132,12 @@ Write every mode change in the loop log.
 ## Dashboard (Archify, required)
 
 This skill always comes with **Archify** (an Apache-2.0 diagram skill by tt-a1i). The bundle has it in
-`vendor/archify/`. Archify turns the loop files into one interactive HTML page that grows with the loop:
+`vendor/archify/`. The build script makes two pages from the loop files:
 
-- a **flowchart** of every step (Agenda 1 -> Research 1 -> Report 1 -> Agenda 2 ...), one row per loop,
-- a **hierarchy diagram** (topic -> loop -> agenda items and report findings),
-- a chart of findings by evidence status, the open problems, and the control commands.
+- `dashboard.html`: the page the user sees. A clean status view: one status line, then one row per loop
+  (Agenda N -> Research N -> Report N). Clicking a step opens what is inside it. Nothing else is shown.
+- `archify-view.html`: the full Archify view, kept in the background. Rebuild it with `--full` to add the
+  hierarchy diagram, evidence chart, open problems and commands. Show it only when the user asks.
 
 Build it after every agenda and every report:
 
@@ -144,7 +145,7 @@ Build it after every agenda and every report:
 node <this-skill>/scripts/build-dashboard.mjs loops/<topic-slug>
 ```
 
-It writes `loops/<topic-slug>/dashboard/dashboard.html`. Give the user the link (absolute path) each time.
+It writes `loops/<topic-slug>/dashboard/dashboard.html`. Give the user that link (absolute path) each time.
 It needs Node 18+. If the AI cannot run commands, skip the build, say so once, and keep the loop going.
 If Archify is not found, tell the user to install the full bundle (see the repository README).
 
