@@ -44,7 +44,7 @@ changes (research, test, build, audit or analysis) and the stop goal changes (se
 
 Before Research 1, settle these with the user. Ask **one question at a time**, and skip anything the user already gave.
 
-1. **Topic and goal**: what is being researched and why.
+1. **Project, work type, topic and goal**: the project name (shown on the dashboard), the work type (Research, Back testing, Security audit, ...), what is being worked on and why.
 2. **Stop goal**: when the loop ends. Default for research: "an innovative, defensible product idea or answer emerges, and the latest loop found no major new problem". Other stop goals the user may choose: proper test results (testing) or 100% result (reverse engineering).
 3. **Starting plan**: the user's plan, if any. It is input for Agenda 1, not a replacement. Agenda 1 is always written (with `templates/agenda-template.md`) and says how the work will be done: scope, method, sources or tools, and what "done" looks like for loop 1.
 4. **Check-in mode** (see "Check-ins" below). This is the user's choice: approve every agenda, or let the loop run on its own. Ask it. If the user does not answer, use `every-agenda`.
@@ -57,7 +57,7 @@ Write these into the loop log (`templates/loop-log.md`) as the loop header.
 For loop N:
 
 1. **Read everything first.** Read the loop log, the knowledge ledger, ALL agendas 1..N-1 and ALL reports 1..N-1. Never build an agenda from memory or from the last report only. (For N = 1, read the starting plan.)
-2. **Build Agenda N** with `templates/agenda-template.md`. Every agenda item must cite where it came from (for example "R1-F3: open problem", "R2-C1: contradicts R1-F2"). Agenda sources:
+2. **Build Agenda N** with `templates/agenda-template.md`. Create the file first with `- Status: preparing` and rebuild the dashboard; change it to `prepared` when the agenda is done. Every agenda item must cite where it came from (for example "R1-F3: open problem", "R2-C1: contradicts R1-F2"). Agenda sources:
    - open problems and unanswered questions from any earlier report,
    - new findings that need deeper checking,
    - contradictions between reports,
@@ -65,12 +65,12 @@ For loop N:
    - agenda items from earlier agendas that were not finished or were carried over,
    - gaps nobody has looked at yet.
 3. **Check-in** if the check-in mode says so (default: show Agenda N and wait for approval).
-4. **Research.** Work through the agenda items. Use real sources (web search, papers, docs, code, data). Record every source. Separate clearly:
+4. **Run (research, back testing, security audit, ...).** Before starting, create `run-NN.md` with the line `- Status: preparing` and rebuild the dashboard. Keep a work log in it (agenda item, what was done, sources), then change the status to `prepared`. Work through the agenda items. Use real sources (web search, papers, docs, code, data). Record every source. Separate clearly:
    - **Verified** (backed by a reliable source or a test you ran),
    - **Likely** (strong evidence, not fully confirmed),
    - **Unverified / opinion**.
    Never present an unverified claim as fact. The user may make public claims from these reports.
-5. **Write Report N** with `templates/report-template.md`. Number every finding (R{N}-F1, R{N}-F2, ...) and every problem (R{N}-P1, ...), so later agendas can cite them.
+5. **Write Report N** with `templates/report-template.md` (same rule: `- Status: preparing` first, `prepared` when done). Number every finding (R{N}-F1, R{N}-F2, ...) and every problem (R{N}-P1, ...), so later agendas can cite them.
 6. **Corrections.** If Report N shows that an earlier report was wrong, do NOT edit the old report. Write the correction in Report N's "Corrections to earlier reports" section and update the knowledge ledger. Old reports stay as a true history.
 7. **Update the knowledge ledger** (`templates/knowledge-ledger.md`): the current best picture of everything known, with each line pointing to the report finding that supports it.
 8. **Stop check.** Ask: is the stop goal met? Write the answer and the reason at the end of Report N.
@@ -134,8 +134,12 @@ Write every mode change in the loop log.
 This skill always comes with **Archify** (an Apache-2.0 diagram skill by tt-a1i). The bundle has it in
 `vendor/archify/`. The build script makes two pages from the loop files:
 
-- `dashboard.html`: the page the user sees. A clean status view: one status line, then one row per loop
-  (Agenda N -> Research N -> Report N). Clicking a step opens what is inside it. Nothing else is shown.
+- `dashboard.html`: the page the user sees, titled "Looping Dashboard", with the line
+  "Looping Dashboard is assigned for your project: <Project>". A live status line shows the current step
+  ("Agenda 1 preparing", "Agenda 1 prepared", "Research 1 preparing", ...). Below it, one row per loop:
+  Agenda N -> <Work type> N -> Report N. Only steps that have started are shown; a step that is still
+  preparing is dashed and cannot be opened. Clicking a prepared step opens its full content.
+  The middle step is named after the work type from the loop log (Research, Back testing, Security audit, ...).
 - `archify-view.html`: the full Archify view, kept in the background. Rebuild it with `--full` to add the
   hierarchy diagram, evidence chart, open problems and commands. Show it only when the user asks.
 
@@ -158,6 +162,7 @@ loops/<topic-slug>/
   loop-log.md            # header + one line per loop
   knowledge-ledger.md    # current best picture, updated every loop
   agenda-01.md
+  run-01.md              # work log of the run (research, back testing, audit, ...)
   report-01.md
   agenda-02.md
   report-02.md
@@ -178,4 +183,5 @@ Reply in the user's language. If the user writes in Hindi or Hinglish, reply in 
 - `templates/report-template.md`
 - `templates/knowledge-ledger.md`
 - `templates/loop-log.md`
+- `templates/run-template.md`
 - `templates/final-report-template.md`

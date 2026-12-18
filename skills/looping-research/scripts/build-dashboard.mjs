@@ -45,20 +45,24 @@ const pad = (n) => String(n).padStart(2, '0');
 const log = read('loop-log.md');
 const topic = clean((log.match(/^#\s*Loop log:\s*(.+)$/m) || [])[1] || path.basename(path.resolve(dir)), 80);
 const stopGoal = clean(field(log, 'Stop goal'), 120) || 'not set';
+const project = clean(field(log, 'Project'), 60) || topic;
+const workType = clean(field(log, 'Work type'), 30) || 'Research';
+const isPreparing = (text) => /^\s*-\s*Status\s*:\s*preparing/im.test(text);
 
 const loops = [];
 for (let n = 1; n <= 99; n++) {
   const agenda = read(`agenda-${pad(n)}.md`);
   const report = read(`report-${pad(n)}.md`);
-  if (!agenda && !report) break;
+  const work = read(`run-${pad(n)}.md`);
+  if (!agenda && !report && !work) break;
   const items = rowsWithId(agenda, new RegExp(`^A${n}-\\d+$`));
   const findings = rowsWithId(report, new RegExp(`^R${n}-F\\d+$`)).map((c) => ({
     id: c[0], text: c[1], status: /^verified/i.test(c[3] || '') ? 'Verified' : /^likely/i.test(c[3] || '') ? 'Likely' : 'Unverified',
   }));
   const problems = rowsWithId(report, new RegExp(`^R${n}-P\\d+$`)).map((c) => ({ id: c[0], text: c[1] }));
   const corrections = rowsWithId(section(report, 'Corrections'), /\S/).filter((c) => !/^earlier id$/i.test(c[0]) && !/^[-:\s]+$/.test(c[0]));
-  const met = /^\s*-\s*Met\?\s*:?\s*yes\b/im.test(report);
-  loops.push({ n, hasAgenda: !!agenda, hasReport: !!report, items, findings, problems, corrections, met });
+  const met = !isPreparing(report) && /^\s*-\s*Met\?\s*:?\s*yes\b/im.test(report);
+  loops.push({ n, agenda, work, report, hasAgenda: !!agenda, hasReport: !!report && !isPreparing(report), items, findings, problems, corrections, met });
 }
 const final = read('final-report.md');
 const done = !!final || loops.some((l) => l.met);
@@ -214,65 +218,88 @@ console.log(`Archify view: ${path.resolve(html)}`);
 // ---------- clean status page (what the user sees) ----------
 function cleanPage() {
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+  // Small Markdown to HTML: headings, tables, lists, paragraphs. Enough for agendas, run notes and reports.
+  const md = (text) => {
+    const out = []; const lines = text.split('\n'); let i = 0;
+    while (i < lines.length) {
+      const l = lines[i];
+      if (/^\s*\|/.test(l)) {
+        const rows = []; while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(cells(lines[i++]));
+        const body = rows.filter((r) => !r.every((c) => /^[-:\s]*$/.test(c)));
+        if (!body.length) continue;
+        const [h, ...rest] = body;
+        out.push(`<div class="scroll"><table><thead><tr>${h.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rest.filter((r) => r.some((c) => c)).map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+        continue;
+      }
+      if (/^\s*[-*]\s+/.test(l)) {
+        const items = []; while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, ''));
+        out.push(`<ul>${items.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`); continue;
+      }
+      const h = l.match(/^(#{1,4})\s+(.*)$/);
+      if (h) { out.push(`<h${Math.min(h[1].length + 2, 6)}>${inline(h[2])}</h${Math.min(h[1].length + 2, 6)}>`); i++; continue; }
+      if (l.trim()) out.push(`<p>${inline(l)}</p>`);
+      i++;
+    }
+    return out.join('');
+  };
+  // Only steps that exist are shown. A file with "- Status: preparing" shows as preparing.
   const steps = [];
   for (const l of loops) {
-    steps.push({ loop: l.n, kind: 'Agenda', state: 'done', rows: l.items.map((c) => [c[0], c[1], c[2] ? `From: ${c[2]}` : '']) });
-    steps.push({ loop: l.n, kind: 'Research', state: l.hasReport ? 'done' : 'now', rows: [['', l.hasReport ? `Worked through ${plural(l.items.length, 'agenda item')}.` : `Running now: ${plural(l.items.length, 'agenda item')}.`, '']] });
-    if (l.hasReport) steps.push({ loop: l.n, kind: 'Report', state: 'done', rows: [
-      ...l.findings.map((f) => [f.id, f.text, f.status]),
-      ...l.problems.map((p) => [p.id, p.text, 'Open problem']),
-      ...l.corrections.map((c) => [`Fixes ${c[0]}`, c[2] || c[1], 'Correction']),
-      ['', `Stop goal met: ${l.met ? 'yes' : 'no'}`, ''],
-    ] });
+    const add = (kind, text) => text && steps.push({ loop: l.n, kind, prep: isPreparing(text), body: md(text.replace(/^\s*#\s+.*\n?/, '').replace(/^\s*-\s*Status\s*:.*\n?/im, '')) });
+    add('Agenda', l.agenda); add(workType, l.work); add('Report', l.report);
   }
-  if (!loops.length) steps.push({ loop: 1, kind: 'Agenda', state: 'next', rows: [['', 'Agenda 1 is written first.', '']] });
-  else if (!done && last.hasReport) steps.push({ loop: last.n + 1, kind: 'Agenda', state: 'next', rows: [['', `Will be built from all ${last.n} agendas and reports.`, '']] });
-  if (done) steps.push({ loop: last.n, kind: 'Goal', state: 'done', rows: [['', 'Stop goal met.', '']] });
+  const cur = steps[steps.length - 1];
+  const status = done ? `Stop goal met after ${plural(loops.length, 'loop')}.`
+    : cur ? `Loop ${cur.loop}: ${cur.kind} ${cur.loop} ${cur.prep ? 'preparing' : 'prepared'}`
+    : 'Agenda 1 preparing';
   const byLoop = {};
   steps.forEach((st, i) => (byLoop[st.loop] ||= []).push({ ...st, i }));
-  const tag = { Verified: 'v', Likely: 'l', Unverified: 'u', 'Open problem': 'p', Correction: 'c' };
   const rowsHtml = Object.entries(byLoop).map(([n, list]) => `
-<section class="loop"><h2>Loop ${n}</h2><div class="chain">${list.map((st, k) => `${k ? '<span class="arrow">→</span>' : ''}<button class="step ${st.kind.toLowerCase()} ${st.state}" data-i="${st.i}" aria-expanded="false">${esc(st.kind)} ${st.kind === 'Goal' ? '' : n}${st.state === 'now' ? '<small>running</small>' : st.state === 'next' ? '<small>next</small>' : ''}</button>`).join('')}</div>
-${list.map((st) => `<div class="detail" id="d${st.i}" hidden><h3>${esc(st.kind)} ${st.kind === 'Goal' ? '' : n}</h3><ul>${st.rows.map((r) => `<li>${r[0] ? `<b>${esc(r[0])}</b> ` : ''}${esc(r[1])}${r[2] ? ` <span class="t ${tag[r[2]] || ''}">${esc(r[2])}</span>` : ''}</li>`).join('') || '<li>Nothing yet.</li>'}</ul></div>`).join('')}
+<section class="loop"><h2>Loop ${n}</h2><div class="chain">${list.map((st, k) => `${k ? '<span class="arrow">→</span>' : ''}<button class="step ${st.prep ? 'prep' : 'ready'}" data-i="${st.i}" aria-expanded="false"${st.prep ? ' disabled' : ''}>${esc(st.kind)} ${n}<small>${st.prep ? 'preparing…' : 'prepared'}</small></button>`).join('')}</div>
+${list.filter((st) => !st.prep).map((st) => `<div class="detail" id="d${st.i}" hidden><div class="dh"><h3>${esc(st.kind)} ${n}</h3><button class="x" aria-label="Close">×</button></div>${st.body}</div>`).join('')}
 </section>`).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(topic)}: loop status</title>
-<meta name="claude:search" content="A clean status dashboard for a looping research run. Each loop is a row of steps: Agenda, Research, Report. Clicking a step opens what is inside it.">
+<title>Looping Dashboard</title>
+<meta name="claude:search" content="Looping Dashboard for a project. It shows the live status of the current loop step (preparing or prepared) and one row per loop: Agenda, the work step and Report. Clicking a prepared step opens its full content.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5b6170,#9aa1ae);--line:light-dark(#d9dce2,#2a2f38);--card:light-dark(#f4f5f7,#181c23);--a:#0b4f8a;--r:#c1121f}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5b6170,#9aa1ae);--line:light-dark(#d9dce2,#2a2f38);--card:light-dark(#f4f5f7,#181c23);--a:#0b4f8a;--ok:light-dark(#1a7f37,#4ac26b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 main{max-width:1000px;margin:0 auto;padding:32px 16px 64px}
-h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 8px}
-.status{font-size:19px;margin:0 0 6px}.goal{color:var(--mute);margin:0 0 28px;font-size:15px}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 6px}
+.assign{color:var(--mute);margin:0 0 22px}.assign b{color:var(--ink)}
+.now{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:16px 18px;font-size:20px;font-weight:600;margin-bottom:12px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--ok);flex:none}.dot.p{background:#d4a72c;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.dot.p{animation:none}}
 .loop{border-top:1px solid var(--line);padding:18px 0}
 h2{font-size:13px;color:var(--mute);margin:0 0 10px;font-weight:600}
-.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.arrow{color:var(--mute);font-size:20px}
-.step{font:inherit;font-weight:600;min-height:48px;padding:10px 18px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.step small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
-.step.agenda{border-color:var(--a)}.step.report{border-color:var(--r)}.step.goal{background:var(--a);color:#fff;border-color:var(--a)}
-.step.now{border-style:dashed}.step.next{border-style:dashed;opacity:.65}
-.step[aria-expanded=true]{background:var(--ink);color:var(--bg)}
-.step:focus-visible{outline:3px solid var(--a);outline-offset:2px}
-.detail{margin-top:14px;background:var(--card);border-radius:10px;padding:14px 18px}
-.detail h3{margin:0 0 6px;font-size:16px}.detail ul{margin:0;padding-left:18px}.detail li{margin:4px 0}
-.t{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
-.t.v{color:#1a7f37}.t.l{color:#9a6700}.t.u,.t.p{color:var(--r)}.t.c{color:var(--a)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.arrow{color:var(--mute);font-size:20px}
+.step{font:inherit;font-weight:600;min-height:48px;padding:8px 18px;border-radius:10px;border:2px solid var(--a);background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
+.step small{display:block;font-weight:500;font-size:12px;color:var(--ok)}
+.step.prep{border-style:dashed;border-color:var(--line);cursor:default}.step.prep small{color:#b0861a}
+.step[aria-expanded=true]{background:var(--a);color:#fff}.step[aria-expanded=true] small{color:#fff}
+.step:focus-visible,.x:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.detail{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:6px 18px 14px}
+.dh{display:flex;justify-content:space-between;align-items:center}.dh h3{margin:8px 0;font-size:18px}
+.x{font:inherit;font-size:22px;width:44px;height:44px;border:0;background:none;color:var(--mute);cursor:pointer}
+.detail h3+h3,.detail h4,.detail h5{font-size:15px;margin:14px 0 4px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
+code{overflow-wrap:anywhere}
 </style></head><body><main>
-<h1>${esc(topic)}</h1>
-<p class="status">${esc(state)}</p>
-<p class="goal">Stop goal: ${esc(stopGoal)}</p>
-${rowsHtml}
+<h1>Looping Dashboard</h1>
+<p class="assign">Looping Dashboard is assigned for your project: <b>${esc(project)}</b></p>
+<div class="now"><span class="dot${cur && cur.prep ? ' p' : ''}"></span>${esc(status)}</div>
+${rowsHtml || '<section class="loop"><h2>Loop 1</h2><div class="chain"><button class="step prep" disabled>Agenda 1<small>preparing…</small></button></div></section>'}
 </main>
 <script>{
-for (const b of document.querySelectorAll('.step')) b.addEventListener('click', () => {
-  const d = document.getElementById('d' + b.dataset.i), open = b.getAttribute('aria-expanded') === 'true';
-  const sec = b.closest('.loop');
-  sec.querySelectorAll('.step').forEach((x) => x.setAttribute('aria-expanded', 'false'));
-  sec.querySelectorAll('.detail').forEach((x) => (x.hidden = true));
-  if (!open) { b.setAttribute('aria-expanded', 'true'); d.hidden = false; }
+const close = (sec) => { sec.querySelectorAll('.step').forEach((x) => x.setAttribute('aria-expanded', 'false')); sec.querySelectorAll('.detail').forEach((x) => (x.hidden = true)); };
+for (const b of document.querySelectorAll('.step:not([disabled])')) b.addEventListener('click', () => {
+  const sec = b.closest('.loop'), open = b.getAttribute('aria-expanded') === 'true';
+  close(sec);
+  if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById('d' + b.dataset.i).hidden = false; }
 });
+for (const x of document.querySelectorAll('.x')) x.addEventListener('click', () => close(x.closest('.loop')));
 }</script></body></html>`;
 }

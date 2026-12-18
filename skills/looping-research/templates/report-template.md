@@ -1,5 +1,6 @@
 # Report {N}: {topic}
 
+- Status: preparing / prepared
 - Date:
 - Agenda: Agenda {N}
 - Sources used: (list with links)

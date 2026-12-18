@@ -2,6 +2,8 @@
 
 ## Header (set once in Step 0)
 
+- Project:
+- Work type: Research / Back testing / Security audit / Testing / Building / Reverse engineering
 - Topic and goal:
 - Stop goal:
 - Starting plan:

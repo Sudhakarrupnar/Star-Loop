@@ -1,5 +1,6 @@
 # Agenda {N}: {topic}
 
+- Status: preparing / prepared
 - Date:
 - Built from: Agenda 1 ... Agenda {N-1} and Report 1 ... Report {N-1} (all read: yes). For Agenda 1: the starting plan.
 - Stop goal (from loop log):
