@@ -244,21 +244,43 @@ function cleanPage() {
     return out.join('');
   };
   // Only steps that exist are shown. A file with "- Status: preparing" shows as preparing.
-  const steps = [];
-  for (const l of loops) {
-    const add = (kind, text) => text && steps.push({ loop: l.n, kind, prep: isPreparing(text), body: md(text.replace(/^\s*#\s+.*\n?/, '').replace(/^\s*-\s*Status\s*:.*\n?/im, '')) });
-    add('Agenda', l.agenda); add(workType, l.work); add('Report', l.report);
-  }
-  const cur = steps[steps.length - 1];
-  const status = done ? `Stop goal met after ${plural(loops.length, 'loop')}.`
-    : cur ? `Loop ${cur.loop}: ${cur.kind} ${cur.loop} ${cur.prep ? 'preparing' : 'prepared'}`
-    : 'Agenda 1 preparing';
-  const byLoop = {};
-  steps.forEach((st, i) => (byLoop[st.loop] ||= []).push({ ...st, i }));
-  const rowsHtml = Object.entries(byLoop).map(([n, list]) => `
+  const strip = (t) => md(t.replace(/^\s*#\s+.*\n?/, '').replace(/^\s*-\s*Status\s*:.*\n?/im, ''));
+  const stepsOf = (d, wt) => {
+    const rd = (f) => (fs.existsSync(path.join(d, f)) ? fs.readFileSync(path.join(d, f), 'utf8') : '');
+    const out = [];
+    for (let n = 1; n <= 99; n++) {
+      const files = [['Agenda', rd(`agenda-${pad(n)}.md`)], [wt, rd(`run-${pad(n)}.md`)], ['Report', rd(`report-${pad(n)}.md`)]];
+      if (!files.some(([, t]) => t)) break;
+      for (const [kind, t] of files) if (t) out.push({ loop: n, kind, prep: isPreparing(t), body: strip(t) });
+    }
+    return out;
+  };
+  const statusOf = (steps, isDone, nLoops) => {
+    const c = steps[steps.length - 1];
+    return { cur: c, text: isDone ? `Stop goal met after ${plural(nLoops, 'loop')}.` : c ? `Loop ${c.loop}: ${c.kind} ${c.loop} ${c.prep ? 'preparing' : 'prepared'}` : 'Agenda 1 preparing' };
+  };
+  let uid = 0;
+  const rowsOf = (steps) => {
+    const byLoop = {};
+    steps.forEach((st) => (byLoop[st.loop] ||= []).push({ ...st, i: uid++ }));
+    return Object.entries(byLoop).map(([n, list]) => `
 <section class="loop"><h2>Loop ${n}</h2><div class="chain">${list.map((st, k) => `${k ? '<span class="arrow">→</span>' : ''}<button class="step ${st.prep ? 'prep' : 'ready'}" data-i="${st.i}" aria-expanded="false"${st.prep ? ' disabled' : ''}>${esc(st.kind)} ${n}<small>${st.prep ? 'preparing…' : 'prepared'}</small></button>`).join('')}</div>
 ${list.filter((st) => !st.prep).map((st) => `<div class="detail" id="d${st.i}" hidden><div class="dh"><h3>${esc(st.kind)} ${n}</h3><button class="x" aria-label="Close">×</button></div>${st.body}</div>`).join('')}
 </section>`).join('');
+  };
+  const mainSteps = stepsOf(dir, workType);
+  const { cur, text: status } = statusOf(mainSteps, done, loops.length);
+  const rowsHtml = rowsOf(mainSteps);
+  // Setup sub-loops: folders named setup-<tool>/ inside the loop folder (one per approved install).
+  const subs = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.startsWith('setup-')).map((e) => {
+    const d = path.join(dir, e.name);
+    const lg = fs.existsSync(path.join(d, 'loop-log.md')) ? fs.readFileSync(path.join(d, 'loop-log.md'), 'utf8') : '';
+    const name = clean((lg.match(/^#\s*Loop log:\s*(.+)$/m) || [])[1] || e.name.replace(/^setup-/, 'Install '), 60);
+    const st = stepsOf(d, clean(field(lg, 'Work type'), 30) || 'Install');
+    const isDone = fs.existsSync(path.join(d, 'final-report.md')) || /^\s*-\s*Met\?\s*:?\s*yes\b/im.test(fs.existsSync(path.join(d, `report-${pad(Math.max(1, ...st.map((x) => x.loop)))}.md`)) ? fs.readFileSync(path.join(d, `report-${pad(Math.max(1, ...st.map((x) => x.loop)))}.md`), 'utf8') : '');
+    const sx = statusOf(st, isDone, Math.max(0, ...st.map((x) => x.loop)));
+    return `<section class="sub"><h2 class="subh">Setup loop: ${esc(name)}</h2><div class="now small"><span class="dot${sx.cur && sx.cur.prep && !isDone ? ' p' : ''}"></span>${esc(isDone ? 'Ready' : sx.text)}</div>${rowsOf(st)}</section>`;
+  }).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Looping Dashboard</title>
 <meta name="claude:search" content="Looping Dashboard for a project. It shows the live status of the current loop step (preparing or prepared) and one row per loop: Agenda, the work step and Report. Clicking a prepared step opens its full content.">
@@ -287,11 +309,13 @@ h2{font-size:13px;color:var(--mute);margin:0 0 10px;font-weight:600}
 .detail h3+h3,.detail h4,.detail h5{font-size:15px;margin:14px 0 4px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
 code{overflow-wrap:anywhere}
+.sub{margin-top:28px;border-top:3px solid var(--line);padding-top:8px}.subh{font-size:18px;color:var(--ink);margin:10px 0}.now.small{font-size:16px;padding:10px 14px}
 </style></head><body><main>
 <h1>Looping Dashboard</h1>
 <p class="assign">Looping Dashboard is assigned for your project: <b>${esc(project)}</b></p>
 <div class="now"><span class="dot${cur && cur.prep ? ' p' : ''}"></span>${esc(status)}</div>
 ${rowsHtml || '<section class="loop"><h2>Loop 1</h2><div class="chain"><button class="step prep" disabled>Agenda 1<small>preparing…</small></button></div></section>'}
+${subs}
 </main>
 <script>{
 const close = (sec) => { sec.querySelectorAll('.step').forEach((x) => x.setAttribute('aria-expanded', 'false')); sec.querySelectorAll('.detail').forEach((x) => (x.hidden = true)); };

@@ -15,7 +15,8 @@ looping building and reverse engineering loops. Each skill adds its own steps; t
 8. **Honest evidence.** Every claim is marked Verified, Likely or Unverified. No unverified claim is presented as fact.
 9. **Autonomous.** Once given a task, run to the result without asking questions or interrupting. Make assumptions, record them, continue. Only exception: warn once about risky or grey-area steps (continue if the user takes responsibility); decline clearly illegal or harmful steps and continue with the lawful work.
 10. **3-loop rule.** At least 3 loops always run. With no result after 3 loops (and after 6, 9, ...), change the approach yourself, record why, and continue.
-11. **Live dashboard.** After every agenda and report, rebuild the Archify dashboard (flowchart + hierarchy) so it grows with the loop.
+11. **Requirements and setup.** Find the skills and software the task needs early, suggest checked sources (official or well-starred repos) with install commands in one batched offer, and install only after the user's yes, each in its own setup sub-loop (install, then verify ready).
+12. **Live dashboard.** After every agenda and report, rebuild the Archify dashboard (flowchart + hierarchy) so it grows with the loop.
 
 ## Variant table
 

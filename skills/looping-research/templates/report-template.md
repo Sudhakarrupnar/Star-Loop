@@ -28,6 +28,14 @@
 |---|---|---|---|
 | | | | |
 
+## Requirements found
+
+Skills, software and tools the task will need. Offer them to the user once, all together.
+
+| Need | Type (skill / software / SDK / repo) | Why | Source (stars, last update, license, checked on) | Install command | User said |
+|---|---|---|---|---|---|
+| | | | | | yes / no / not asked yet |
+
 ## Agenda items not finished
 
 Items from Agenda {N} that were not completed, and why.

@@ -49,7 +49,7 @@ Once the user gives a task, run it to the result **without asking a single quest
 - Keep looping until the stop goal is met. Change the approach yourself when progress stalls (see "The 3-loop rule").
 - The user can still type a command at any time (see "Commands"); act on it, then continue.
 
-**Warnings (the only time to speak up):**
+**Speaking up (only these cases):** the one batched install offer (see "Requirements scan"), and warnings:
 - **Risky or grey-area but lawful** steps (for example aggressive testing of the user's own systems, scraping,
   bold public claims): give one short warning that names the risk. If the user says to go ahead and takes
   responsibility, record that in the loop log and continue. Do not warn again for the same step.
@@ -58,6 +58,29 @@ Once the user gives a task, run it to the result **without asking a single quest
   remaining lawful work.
 - Steps that need money, a new account, private credentials or any action outside the conversation are never done
   silently: skip them, record them in the report as "needs the user", and keep going with everything else.
+
+## Requirements scan and setup sub-loops
+
+During Agenda 1 and Research 1 (and whenever a later loop finds a new need), work out what the task will need
+and get the user ready early. This applies to every work type.
+
+1. **Find the requirements**: extra AI skills, software, SDKs, IDEs, language runtimes, libraries, accounts
+   (for example, an Android app needs Android Studio, the Android SDK, a JDK and Kotlin).
+2. **Find the best sources**: prefer the official source. For open-source tools and skills, suggest well-maintained
+   GitHub repositories with many stars. Check the star count, last update and license yourself (GitHub page or API)
+   and write them down with the date checked. Never suggest a source you could not check.
+3. **Write them in the report** under "Requirements found" (`templates/report-template.md`), with the install
+   command for the user's system.
+4. **Offer once, all together.** This is the one allowed question in auto mode: one message that lists everything
+   and asks "Do you want me to install these?". Do not wait for the answer; keep the main loop going.
+5. **Install only after the user says yes**, and only the items they approve. For each approved item start a
+   **setup sub-loop** in `loops/<topic-slug>/setup-<tool-slug>/` with the same files (loop log, agendas, runs, reports),
+   work type "Install". If the AI can start a separate agent, give the sub-loop to it; otherwise run it alongside.
+   - Loop 1: Agenda "Install <tool>" -> install the latest stable version -> Report "installed (version ...)".
+   - Loop 2: Agenda "Check <tool>" -> start it, check permissions, paths and setup -> Report "<tool> is ready to start the first project".
+   - More loops only if a check fails. Stop goal: ready to use.
+   The dashboard shows each setup sub-loop under the main loop.
+   Installing needs the AI to run commands on the user's computer; if it cannot, give the commands and mark the item "needs the user".
 
 ## Step 0: Set up the loop (once, no questions)
 
@@ -179,6 +202,7 @@ loops/<topic-slug>/
   report-02.md
   ...
   final-report.md
+  setup-<tool-slug>/      # one setup sub-loop per approved install (same files)
   dashboard/dashboard.html   # rebuilt after every agenda and report
 ```
 
