@@ -6,7 +6,7 @@ AI skills for "work looping": doing work in numbered loops where every new loop 
 
 | Skill | Status | Trigger words |
 |---|---|---|
-| [looping-research](skills/looping-research/SKILL.md) | Ready (v0.2) | "looping research", "loop research", "research loop", "लूपिंग रिसर्च", "लूप रिसर्च" |
+| [looping-research](skills/looping-research/SKILL.md) | Ready (v0.2), also runs the variants below until they get their own skill | "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering", "run loop" |
 | looping-testing | Planned | |
 | looping-building | Planned | |
 | reverse-engineering loop | Planned | |

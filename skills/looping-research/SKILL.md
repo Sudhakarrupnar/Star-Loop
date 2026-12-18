@@ -1,6 +1,6 @@
 ---
 name: looping-research
-description: Runs "looping research" - research in repeated loops where every new agenda is built from ALL previous reports, until a stop goal is reached. Use when the user says "looping research", "loop research", "research loop", "लूपिंग रिसर्च" or "लूप रिसर्च", or asks to research a topic in loops/rounds.
+description: Runs work in loops ("work looping") - every new agenda is built from ALL previous agendas and reports, with a live Archify dashboard, until the stop goal is reached. Use when the user says "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering" or "run loop".
 ---
 
 # Looping Research
@@ -32,6 +32,13 @@ Plan ──> Agenda 1 ──> Research 1 ──> Report 1
 
 The general loop rules (shared with future skills like looping testing and looping building) are in
 `references/loop-core.md`. Read it once before starting. This file adds the research-specific parts.
+
+## Trigger keywords
+
+All keywords are in English: `work looping` (general), `looping research`, `loop research`, `looping testing`,
+`looping building`, `looping security audit`, `looping reverse engineering`, `run loop`.
+Until dedicated variant skills exist, this skill runs all of them: the loop is the same, only the "run" step
+changes (research, test, build, audit or analysis) and the stop goal changes (see `references/loop-core.md`).
 
 ## Step 0: Set up the loop (once)
 
