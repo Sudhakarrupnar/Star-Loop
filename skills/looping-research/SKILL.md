@@ -1,0 +1,222 @@
+---
+name: looping-research
+description: Runs work in loops ("work looping") - every new agenda is built from ALL previous agendas and reports, with a live Archify dashboard, until the stop goal is reached. Use when the user says "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering" or "run loop".
+---
+
+# Looping Research
+
+Looping research is a research method created by the user. Research is done in numbered loops.
+Each loop has an **Agenda** (what to research) and produces a **Report** (what was found).
+Two key rules:
+1. **Always start with Agenda 1.** Whenever looping research is called, first make Agenda 1 (how the work will be done). No research runs before Agenda 1 exists.
+2. **Agenda N is built from ALL previous agendas and reports** (Agenda 1..N-1 and Report 1..N-1), not only the last ones.
+The loop repeats until the stop goal is reached.
+
+The loop works for any kind of work, not only research. Example, a security audit:
+Agenda 1 says how the audit will be done -> Audit 1 runs per Agenda 1 -> Report 1 ->
+Agenda 2 is built from Agenda 1 + Report 1 -> Audit 2 -> Report 2 -> Agenda 3 from all of them, and so on.
+
+```
+Plan ──> Agenda 1 ──> Research 1 ──> Report 1
+                                        │
+         Agenda 2 <── (Agenda 1 + Report 1)
+            │
+            └──> Research 2 ──> Report 2
+                                   │
+         Agenda 3 <── (Agendas 1-2 + Reports 1-2)
+            │
+            └──> Research 3 ──> Report 3
+                                   │
+         Agenda 4 <── (Agendas 1-3 + Reports 1-3)   ... until the stop goal is met
+```
+
+The general loop rules (shared with future skills like looping testing and looping building) are in
+`references/loop-core.md`. Read it once before starting. This file adds the research-specific parts.
+
+## Trigger keywords
+
+All keywords are in English: `work looping` (general), `looping research`, `loop research`, `looping testing`,
+`looping building`, `looping security audit`, `looping reverse engineering`, `run loop`.
+Until dedicated variant skills exist, this skill runs all of them: the loop is the same, only the "run" step
+changes (research, test, build, audit or analysis) and the stop goal changes (see `references/loop-core.md`).
+
+## Autonomous mode (default)
+
+Once the user gives a task, run it to the result **without asking a single question and without interrupting the user**.
+- Do not wait for approval between steps. Do not ask the user to choose anything.
+- Where something is unclear, make the most reasonable assumption, write it in the "Assumptions" section of the
+  current agenda or report, and continue. A later loop can correct it.
+- Keep looping until the stop goal is met. Change the approach yourself when progress stalls (see "The 3-loop rule").
+- The user can still type a command at any time (see "Commands"); act on it, then continue.
+
+**Speaking up (only these cases):** the one batched install offer (see "Requirements scan"), and warnings:
+- **Risky or grey-area but lawful** steps (for example aggressive testing of the user's own systems, scraping,
+  bold public claims): give one short warning that names the risk. If the user says to go ahead and takes
+  responsibility, record that in the loop log and continue. Do not warn again for the same step.
+- **Clearly illegal or harmful** steps (for example breaking into systems without permission, fraud, privacy
+  violations): decline that step with a short explanation, even if the user confirms. Continue the loop with the
+  remaining lawful work.
+- Steps that need money, a new account, private credentials or any action outside the conversation are never done
+  silently: skip them, record them in the report as "needs the user", and keep going with everything else.
+
+## Requirements scan and setup sub-loops
+
+During Agenda 1 and Research 1 (and whenever a later loop finds a new need), work out what the task will need
+and get the user ready early. This applies to every work type.
+
+1. **Find the requirements**: extra AI skills, software, SDKs, IDEs, language runtimes, libraries, accounts
+   (for example, an Android app needs Android Studio, the Android SDK, a JDK and Kotlin).
+2. **Find the best sources**: prefer the official source. For open-source tools and skills, suggest well-maintained
+   GitHub repositories with many stars. Check the star count, last update and license yourself (GitHub page or API)
+   and write them down with the date checked. Never suggest a source you could not check.
+3. **Write them in the report** under "Requirements found" (`templates/report-template.md`), with the install
+   command for the user's system.
+4. **Offer once, all together.** This is the one allowed question in auto mode: one message that lists everything
+   and asks "Do you want me to install these?". Do not wait for the answer; keep the main loop going.
+5. **Install only after the user says yes**, and only the items they approve. For each approved item start a
+   **setup sub-loop** in `loops/<topic-slug>/setup-<tool-slug>/` with the same files (loop log, agendas, runs, reports),
+   work type "Install". If the AI can start a separate agent, give the sub-loop to it; otherwise run it alongside.
+   - Loop 1: Agenda "Install <tool>" -> install the latest stable version -> Report "installed (version ...)".
+   - Loop 2: Agenda "Check <tool>" -> start it, check permissions, paths and setup -> Report "<tool> is ready to start the first project".
+   - More loops only if a check fails. Stop goal: ready to use.
+   The dashboard shows each setup sub-loop under the main loop.
+   Installing needs the AI to run commands on the user's computer; if it cannot, give the commands and mark the item "needs the user".
+
+## Step 0: Set up the loop (once, no questions)
+
+Fill these in yourself from the user's request and context, and write them into the loop log
+(`templates/loop-log.md`). Where you guess, mark it "(assumed)".
+
+1. **Project, work type, topic and goal**: the project name (shown on the dashboard), the work type (Research, Back testing, Security audit, ...), what is being worked on and why.
+2. **Stop goal**: when the loop ends. Default for research: "an innovative, defensible product idea or answer emerges, and the latest loop found no major new problem". Testing: proper (passing, stable) results. Reverse engineering: 100% result.
+3. **Starting plan**: the user's plan, if any. It is input for Agenda 1, not a replacement. Agenda 1 is always written first (with `templates/agenda-template.md`) and says how the work will be done: scope, method, sources or tools, and what "done" looks like for loop 1.
+4. **Mode**: `auto` (default). See "Modes".
+5. **Loop rounds**: at least 3 loops always run (see "The 3-loop rule").
+
+## Step 1: Run one loop
+
+For loop N:
+
+1. **Read everything first.** Read the loop log, the knowledge ledger, ALL agendas 1..N-1 and ALL reports 1..N-1. Never build an agenda from memory or from the last report only. (For N = 1, read the starting plan.)
+2. **Build Agenda N** with `templates/agenda-template.md`. Create the file first with `- Status: preparing` and rebuild the dashboard; change it to `prepared` when the agenda is done. Every agenda item must cite where it came from (for example "R1-F3: open problem", "R2-C1: contradicts R1-F2"). Agenda sources:
+   - open problems and unanswered questions from any earlier report,
+   - new findings that need deeper checking,
+   - contradictions between reports,
+   - claims still marked "unverified",
+   - agenda items from earlier agendas that were not finished or were carried over,
+   - gaps nobody has looked at yet.
+3. **No check-in** in `auto` mode: go straight to the run. (Only in `every-agenda` mode, which the user must ask for, show Agenda N and wait.)
+4. **Run (research, back testing, security audit, ...).** Before starting, create `run-NN.md` with the line `- Status: preparing` and rebuild the dashboard. Keep a work log in it (agenda item, what was done, sources), then change the status to `prepared`. Work through the agenda items. Use real sources (web search, papers, docs, code, data). Record every source. Separate clearly:
+   - **Verified** (backed by a reliable source or a test you ran),
+   - **Likely** (strong evidence, not fully confirmed),
+   - **Unverified / opinion**.
+   Never present an unverified claim as fact. The user may make public claims from these reports.
+5. **Write Report N** with `templates/report-template.md` (same rule: `- Status: preparing` first, `prepared` when done). Number every finding (R{N}-F1, R{N}-F2, ...) and every problem (R{N}-P1, ...), so later agendas can cite them.
+6. **Corrections.** If Report N shows that an earlier report was wrong, do NOT edit the old report. Write the correction in Report N's "Corrections to earlier reports" section and update the knowledge ledger. Old reports stay as a true history.
+7. **Update the knowledge ledger** (`templates/knowledge-ledger.md`): the current best picture of everything known, with each line pointing to the report finding that supports it.
+8. **Stop check.** Decide: is the stop goal met? Write the answer and the reason at the end of Report N.
+   - Met and N >= 3: go to Step 2.
+   - Met but N < 3: keep going. Use the next loops to challenge and verify the result.
+   - Not met and N is 3, 6, 9...: follow "The 3-loop rule".
+   - Otherwise: start loop N+1.
+9. **Update the dashboard** (see "Dashboard"). Do this after every agenda and every report, so the dashboard grows with the loop.
+
+## Step 2: Finish
+
+When the stop goal is met, or the user says stop:
+
+1. Write a **Final Report**: the answer or product idea, the evidence chain (which finding in which report supports it), what is still unverified, and the risks.
+2. Give a short loop summary: how many loops, what each loop changed.
+
+## The 3-loop rule
+
+- At least 3 loops always run, even if the answer looks found earlier.
+- If the stop goal is not met after 3 loops (and again after 6, 9, ...), do NOT stop and ask. Instead:
+  1. write a short "Approach review" in the latest report: what worked, what did not, why the goal is not met yet,
+  2. change the approach yourself (new method, new sources, other tools, narrower or wider scope, split the problem),
+  3. record the new approach in the loop log and build the next agenda with it,
+  4. continue looping.
+- If the loop truly cannot move (every approach tried, or everything left "needs the user"), write the final report
+  with the best result reached, what is still missing, and exactly what input from the user would unblock it.
+
+## Modes
+
+| Mode | Behaviour |
+|---|---|
+| `auto` (default) | Runs to the result. Never pauses, never asks. |
+| `every-agenda` | Only if the user asks for it: shows each agenda and waits for approval. |
+| `every-report` | Only if the user asks for it: waits after each report. |
+
+## Commands
+
+The user can type these (the dashboard shows them with a Copy button). Also accept the same meaning in Hindi/Hinglish.
+
+| Command | What the AI does |
+|---|---|
+| `looping research: mode auto` | Switches to `auto` (default) and continues. |
+| `looping research: approve agenda N` | In `every-agenda` mode: runs loop N with Agenda N as written. |
+| `looping research: mode every-agenda` | Switches to `every-agenda`. |
+| `looping research: mode every-report` | Switches to `every-report`. |
+| `looping research: pause` | Stops after the current step and waits until told to continue. |
+| `looping research: stop` | Stops and writes the final report. |
+| `looping research: dashboard` | Rebuilds the dashboard and gives its link. |
+
+Write every mode change in the loop log.
+
+## Dashboard (Archify, required)
+
+This skill always comes with **Archify** (an Apache-2.0 diagram skill by tt-a1i). The bundle has it in
+`vendor/archify/`. The build script makes two pages from the loop files:
+
+- `dashboard.html`: the page the user sees, titled "Looping Dashboard", with the line
+  "Looping Dashboard is assigned for your project: <Project>". A live status line shows the current step
+  ("Agenda 1 preparing", "Agenda 1 prepared", "Research 1 preparing", ...). Below it, one row per loop:
+  Agenda N -> <Work type> N -> Report N. Only steps that have started are shown; a step that is still
+  preparing is dashed and cannot be opened. Clicking a prepared step opens its full content.
+  The middle step is named after the work type from the loop log (Research, Back testing, Security audit, ...).
+- `archify-view.html`: the full Archify view, kept in the background. Rebuild it with `--full` to add the
+  hierarchy diagram, evidence chart, open problems and commands. Show it only when the user asks.
+
+Build it after every agenda and every report:
+
+```bash
+node <this-skill>/scripts/build-dashboard.mjs loops/<topic-slug>
+```
+
+It writes `loops/<topic-slug>/dashboard/dashboard.html`. Give the user that link (absolute path) each time.
+It needs Node 18+. If the AI cannot run commands, skip the build, say so once, and keep the loop going.
+If Archify is not found, tell the user to install the full bundle (see the repository README).
+
+## Where to save
+
+If the AI can write files, use this layout (one folder per topic):
+
+```
+loops/<topic-slug>/
+  loop-log.md            # header + one line per loop
+  knowledge-ledger.md    # current best picture, updated every loop
+  agenda-01.md
+  run-01.md              # work log of the run (research, back testing, audit, ...)
+  report-01.md
+  agenda-02.md
+  report-02.md
+  ...
+  final-report.md
+  setup-<tool-slug>/      # one setup sub-loop per approved install (same files)
+  dashboard/dashboard.html   # rebuilt after every agenda and report
+```
+
+If the AI cannot write files, output each agenda and report in the chat with the same headings and numbering, and remind the user to save them. When a new chat continues the loop, use the earlier reports the user pasted or uploaded; if none are available, start a fresh loop and note that in the loop log.
+
+## Language
+
+Reply in the user's language. If the user writes in Hindi or Hinglish, reply in Hindi/Hinglish. Keep finding IDs (R1-F1) and template headings as they are so reports stay comparable.
+
+## Templates
+
+- `templates/agenda-template.md`
+- `templates/report-template.md`
+- `templates/knowledge-ledger.md`
+- `templates/loop-log.md`
+- `templates/run-template.md`
+- `templates/final-report-template.md`
