@@ -1,8 +1,12 @@
 # Agenda {N}: {topic}
 
 - Date:
-- Built from: Report 1 ... Report {N-1} (all read: yes)
+- Built from: Agenda 1 ... Agenda {N-1} and Report 1 ... Report {N-1} (all read: yes). For Agenda 1: the starting plan.
 - Stop goal (from loop log):
+
+## How this loop will be done
+
+Scope, method, sources or tools, and what "done" means for this loop.
 
 ## Agenda items
 

@@ -7,21 +7,27 @@ description: Runs "looping research" - research in repeated loops where every ne
 
 Looping research is a research method created by the user. Research is done in numbered loops.
 Each loop has an **Agenda** (what to research) and produces a **Report** (what was found).
-The key rule: **Agenda N is built from ALL previous reports (Report 1 to Report N-1), not only the last one.**
+Two key rules:
+1. **Always start with Agenda 1.** Whenever looping research is called, first make Agenda 1 (how the work will be done). No research runs before Agenda 1 exists.
+2. **Agenda N is built from ALL previous agendas and reports** (Agenda 1..N-1 and Report 1..N-1), not only the last ones.
 The loop repeats until the stop goal is reached.
+
+The loop works for any kind of work, not only research. Example, a security audit:
+Agenda 1 says how the audit will be done -> Audit 1 runs per Agenda 1 -> Report 1 ->
+Agenda 2 is built from Agenda 1 + Report 1 -> Audit 2 -> Report 2 -> Agenda 3 from all of them, and so on.
 
 ```
 Plan ──> Agenda 1 ──> Research 1 ──> Report 1
                                         │
-         Agenda 2 <── (Report 1) <──────┘
+         Agenda 2 <── (Agenda 1 + Report 1)
             │
             └──> Research 2 ──> Report 2
                                    │
-         Agenda 3 <── (Report 1 + Report 2)
+         Agenda 3 <── (Agendas 1-2 + Reports 1-2)
             │
             └──> Research 3 ──> Report 3
                                    │
-         Agenda 4 <── (Report 1 + 2 + 3)   ... until the stop goal is met
+         Agenda 4 <── (Agendas 1-3 + Reports 1-3)   ... until the stop goal is met
 ```
 
 The general loop rules (shared with future skills like looping testing and looping building) are in
@@ -29,11 +35,11 @@ The general loop rules (shared with future skills like looping testing and loopi
 
 ## Step 0: Set up the loop (once)
 
-Before Research 1, confirm these with the user in one short message. If the user already gave them, do not ask again.
+Before Research 1, settle these with the user. Ask **one question at a time**, and skip anything the user already gave.
 
 1. **Topic and goal**: what is being researched and why.
 2. **Stop goal**: when the loop ends. Default for research: "an innovative, defensible product idea or answer emerges, and the latest loop found no major new problem". Other stop goals the user may choose: proper test results (testing) or 100% result (reverse engineering).
-3. **Starting plan**: the user's research plan, if any. If none, write a short plan and use it as Agenda 1.
+3. **Starting plan**: the user's plan, if any. It is input for Agenda 1, not a replacement. Agenda 1 is always written (with `templates/agenda-template.md`) and says how the work will be done: scope, method, sources or tools, and what "done" looks like for loop 1.
 4. **Check-in mode** (see "Check-ins" below). Default: the user approves every new agenda.
 5. **Max loops before a check-in**: default 5.
 
@@ -43,12 +49,13 @@ Write these into the loop log (`templates/loop-log.md`) as the loop header.
 
 For loop N:
 
-1. **Read everything first.** Read the loop log, the knowledge ledger, and ALL reports 1..N-1. Never build an agenda from memory or from the last report only.
+1. **Read everything first.** Read the loop log, the knowledge ledger, ALL agendas 1..N-1 and ALL reports 1..N-1. Never build an agenda from memory or from the last report only. (For N = 1, read the starting plan.)
 2. **Build Agenda N** with `templates/agenda-template.md`. Every agenda item must cite where it came from (for example "R1-F3: open problem", "R2-C1: contradicts R1-F2"). Agenda sources:
    - open problems and unanswered questions from any earlier report,
    - new findings that need deeper checking,
    - contradictions between reports,
    - claims still marked "unverified",
+   - agenda items from earlier agendas that were not finished or were carried over,
    - gaps nobody has looked at yet.
 3. **Check-in** if the check-in mode says so (default: show Agenda N and wait for approval).
 4. **Research.** Work through the agenda items. Use real sources (web search, papers, docs, code, data). Record every source. Separate clearly:
