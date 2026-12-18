@@ -13,8 +13,8 @@ looping building and reverse engineering loops. Each skill adds its own steps; t
 6. **One ledger.** A single "knowledge ledger" holds the current best picture, updated every loop, each line pointing to its source IDs.
 7. **Explicit stop goal.** The loop ends only when the agreed stop goal is met, or the user stops it. Every output ends with a stop check.
 8. **Honest evidence.** Every claim is marked Verified, Likely or Unverified. No unverified claim is presented as fact.
-9. **Check-ins.** The user chooses how often the loop pauses (every agenda, every report, or auto) and can switch at any time. Always pause when stuck or before any action outside the conversation.
-10. **3-loop rule.** At least 3 loops always run. With no result after 3 loops (and after 6, 9, ...), stop and offer: change the approach, give new input, run 3 more loops, or stop.
+9. **Autonomous.** Once given a task, run to the result without asking questions or interrupting. Make assumptions, record them, continue. Only exception: warn once about risky or grey-area steps (continue if the user takes responsibility); decline clearly illegal or harmful steps and continue with the lawful work.
+10. **3-loop rule.** At least 3 loops always run. With no result after 3 loops (and after 6, 9, ...), change the approach yourself, record why, and continue.
 11. **Live dashboard.** After every agenda and report, rebuild the Archify dashboard (flowchart + hierarchy) so it grows with the loop.
 
 ## Variant table

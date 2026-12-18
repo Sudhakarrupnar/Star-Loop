@@ -7,8 +7,8 @@
 - Topic and goal:
 - Stop goal:
 - Starting plan:
-- Check-in mode: every-agenda (default) / every-report / auto
-- Loop rounds: 3 (at least 3 loops; check with the user after every 3 loops without a result)
+- Mode: auto (default) / every-agenda / every-report
+- Loop rounds: at least 3; after every 3 loops without a result, the AI changes the approach itself and continues
 - Started:
 
 ## Loops
@@ -17,7 +17,7 @@
 |---|---|---|---|---|---|
 | 1 | agenda-01.md | report-01.md | | | no |
 
-## Mode changes and user decisions
+## Mode changes and approach changes
 
 | After loop | Change or decision |
 |---|---|

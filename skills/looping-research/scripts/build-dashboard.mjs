@@ -176,11 +176,11 @@ if (full && lastRep && lastRep.problems.length) {
 }
 
 // Controls: copy a command and paste it in the chat with the AI
-const mode = clean(field(log, 'Check-in mode'), 40) || 'every-agenda';
+const mode = clean(field(log, 'Mode'), 40) || 'auto';
 const nextN = !loops.length ? 1 : last.hasReport ? last.n + 1 : last.n;
 if (full) {
 L.push('## What can you tell the loop next? {#controls}', '');
-L.push(`Current check-in mode: **${mode}**. Copy a command and paste it in the chat with the AI.`, '');
+L.push(`Current mode: **${mode}**. Copy a command and paste it in the chat with the AI.`, '');
 L.push(`\`\`\`text title="Approve the agenda and run loop ${nextN}"`, `looping research: approve agenda ${nextN}`, '```', '');
 L.push('```text title="Run on its own until the stop goal (auto mode)"', 'looping research: mode auto', '```', '');
 L.push('```text title="Ask before every new agenda"', 'looping research: mode every-agenda', '```', '');

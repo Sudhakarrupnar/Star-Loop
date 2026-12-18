@@ -21,7 +21,10 @@ Scope, method, sources or tools, and what "done" means for this loop.
 
 Items from earlier reports that are deliberately left for later, with the reason.
 
-## Approval
+## Mode
 
-- Check-in mode:
-- Approved by user: yes / no / not needed
+- auto (default) / every-agenda
+
+## Assumptions
+
+Guesses made instead of asking the user, so a later loop can check them.

@@ -41,3 +41,7 @@ Leads that look promising for loop {N+1}.
 - Stop goal:
 - Met? yes / no
 - Reason:
+
+## Assumptions
+
+Guesses made instead of asking the user, so a later loop can check them.

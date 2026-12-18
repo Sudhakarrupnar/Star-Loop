@@ -40,17 +40,35 @@ All keywords are in English: `work looping` (general), `looping research`, `loop
 Until dedicated variant skills exist, this skill runs all of them: the loop is the same, only the "run" step
 changes (research, test, build, audit or analysis) and the stop goal changes (see `references/loop-core.md`).
 
-## Step 0: Set up the loop (once)
+## Autonomous mode (default)
 
-Before Research 1, settle these with the user. Ask **one question at a time**, and skip anything the user already gave.
+Once the user gives a task, run it to the result **without asking a single question and without interrupting the user**.
+- Do not wait for approval between steps. Do not ask the user to choose anything.
+- Where something is unclear, make the most reasonable assumption, write it in the "Assumptions" section of the
+  current agenda or report, and continue. A later loop can correct it.
+- Keep looping until the stop goal is met. Change the approach yourself when progress stalls (see "The 3-loop rule").
+- The user can still type a command at any time (see "Commands"); act on it, then continue.
+
+**Warnings (the only time to speak up):**
+- **Risky or grey-area but lawful** steps (for example aggressive testing of the user's own systems, scraping,
+  bold public claims): give one short warning that names the risk. If the user says to go ahead and takes
+  responsibility, record that in the loop log and continue. Do not warn again for the same step.
+- **Clearly illegal or harmful** steps (for example breaking into systems without permission, fraud, privacy
+  violations): decline that step with a short explanation, even if the user confirms. Continue the loop with the
+  remaining lawful work.
+- Steps that need money, a new account, private credentials or any action outside the conversation are never done
+  silently: skip them, record them in the report as "needs the user", and keep going with everything else.
+
+## Step 0: Set up the loop (once, no questions)
+
+Fill these in yourself from the user's request and context, and write them into the loop log
+(`templates/loop-log.md`). Where you guess, mark it "(assumed)".
 
 1. **Project, work type, topic and goal**: the project name (shown on the dashboard), the work type (Research, Back testing, Security audit, ...), what is being worked on and why.
-2. **Stop goal**: when the loop ends. Default for research: "an innovative, defensible product idea or answer emerges, and the latest loop found no major new problem". Other stop goals the user may choose: proper test results (testing) or 100% result (reverse engineering).
-3. **Starting plan**: the user's plan, if any. It is input for Agenda 1, not a replacement. Agenda 1 is always written (with `templates/agenda-template.md`) and says how the work will be done: scope, method, sources or tools, and what "done" looks like for loop 1.
-4. **Check-in mode** (see "Check-ins" below). This is the user's choice: approve every agenda, or let the loop run on its own. Ask it. If the user does not answer, use `every-agenda`.
-5. **Loop rounds**: fixed at 3. At least 3 loops always run. If there is no result after 3 loops, the AI stops and asks the user (see "The 3-loop rule").
-
-Write these into the loop log (`templates/loop-log.md`) as the loop header.
+2. **Stop goal**: when the loop ends. Default for research: "an innovative, defensible product idea or answer emerges, and the latest loop found no major new problem". Testing: proper (passing, stable) results. Reverse engineering: 100% result.
+3. **Starting plan**: the user's plan, if any. It is input for Agenda 1, not a replacement. Agenda 1 is always written first (with `templates/agenda-template.md`) and says how the work will be done: scope, method, sources or tools, and what "done" looks like for loop 1.
+4. **Mode**: `auto` (default). See "Modes".
+5. **Loop rounds**: at least 3 loops always run (see "The 3-loop rule").
 
 ## Step 1: Run one loop
 
@@ -64,7 +82,7 @@ For loop N:
    - claims still marked "unverified",
    - agenda items from earlier agendas that were not finished or were carried over,
    - gaps nobody has looked at yet.
-3. **Check-in** if the check-in mode says so (default: show Agenda N and wait for approval).
+3. **No check-in** in `auto` mode: go straight to the run. (Only in `every-agenda` mode, which the user must ask for, show Agenda N and wait.)
 4. **Run (research, back testing, security audit, ...).** Before starting, create `run-NN.md` with the line `- Status: preparing` and rebuild the dashboard. Keep a work log in it (agenda item, what was done, sources), then change the status to `prepared`. Work through the agenda items. Use real sources (web search, papers, docs, code, data). Record every source. Separate clearly:
    - **Verified** (backed by a reliable source or a test you ran),
    - **Likely** (strong evidence, not fully confirmed),
@@ -73,7 +91,7 @@ For loop N:
 5. **Write Report N** with `templates/report-template.md` (same rule: `- Status: preparing` first, `prepared` when done). Number every finding (R{N}-F1, R{N}-F2, ...) and every problem (R{N}-P1, ...), so later agendas can cite them.
 6. **Corrections.** If Report N shows that an earlier report was wrong, do NOT edit the old report. Write the correction in Report N's "Corrections to earlier reports" section and update the knowledge ledger. Old reports stay as a true history.
 7. **Update the knowledge ledger** (`templates/knowledge-ledger.md`): the current best picture of everything known, with each line pointing to the report finding that supports it.
-8. **Stop check.** Ask: is the stop goal met? Write the answer and the reason at the end of Report N.
+8. **Stop check.** Decide: is the stop goal met? Write the answer and the reason at the end of Report N.
    - Met and N >= 3: go to Step 2.
    - Met but N < 3: keep going. Use the next loops to challenge and verify the result.
    - Not met and N is 3, 6, 9...: follow "The 3-loop rule".
@@ -90,28 +108,21 @@ When the stop goal is met, or the user says stop:
 ## The 3-loop rule
 
 - At least 3 loops always run, even if the answer looks found earlier.
-- If the stop goal is not met after 3 loops (and again after 6, 9, ...), stop and tell the user:
-  what was found, why the goal is not met yet, and the options:
-  1. change the approach (new method, new sources, narrower or wider scope),
-  2. give new input (data, documents, access, an expert answer),
-  3. continue 3 more loops with the same approach,
-  4. stop and write the final report.
-- Wait for the user's answer before loop N+1.
+- If the stop goal is not met after 3 loops (and again after 6, 9, ...), do NOT stop and ask. Instead:
+  1. write a short "Approach review" in the latest report: what worked, what did not, why the goal is not met yet,
+  2. change the approach yourself (new method, new sources, other tools, narrower or wider scope, split the problem),
+  3. record the new approach in the loop log and build the next agenda with it,
+  4. continue looping.
+- If the loop truly cannot move (every approach tried, or everything left "needs the user"), write the final report
+  with the best result reached, what is still missing, and exactly what input from the user would unblock it.
 
-## Check-ins
+## Modes
 
-| Mode | When the AI pauses for the user |
+| Mode | Behaviour |
 |---|---|
-| `every-agenda` (default) | After building each agenda, before researching it. |
-| `every-report` | After each report, before building the next agenda. |
-| `auto` | Never between loops. Only the 3-loop rule and the cases below. |
-
-The user can switch the mode at any time, from the dashboard or by typing a command.
-
-Whatever the mode, always pause when:
-- the 3-loop rule applies,
-- two loops in a row produce no new findings (the loop is stuck: suggest a new direction),
-- the research needs money, an account, a private resource, or an action outside the conversation.
+| `auto` (default) | Runs to the result. Never pauses, never asks. |
+| `every-agenda` | Only if the user asks for it: shows each agenda and waits for approval. |
+| `every-report` | Only if the user asks for it: waits after each report. |
 
 ## Commands
 
@@ -119,11 +130,11 @@ The user can type these (the dashboard shows them with a Copy button). Also acce
 
 | Command | What the AI does |
 |---|---|
-| `looping research: approve agenda N` | Runs loop N with Agenda N as written. |
-| `looping research: mode auto` | Switches to `auto` and continues. |
+| `looping research: mode auto` | Switches to `auto` (default) and continues. |
+| `looping research: approve agenda N` | In `every-agenda` mode: runs loop N with Agenda N as written. |
 | `looping research: mode every-agenda` | Switches to `every-agenda`. |
 | `looping research: mode every-report` | Switches to `every-report`. |
-| `looping research: pause` | Stops after the current step and waits. |
+| `looping research: pause` | Stops after the current step and waits until told to continue. |
 | `looping research: stop` | Stops and writes the final report. |
 | `looping research: dashboard` | Rebuilds the dashboard and gives its link. |
 
@@ -171,7 +182,7 @@ loops/<topic-slug>/
   dashboard/dashboard.html   # rebuilt after every agenda and report
 ```
 
-If the AI cannot write files, output each agenda and report in the chat with the same headings and numbering, and remind the user to save them. When a new chat continues the loop, ask the user to paste or upload all earlier reports first.
+If the AI cannot write files, output each agenda and report in the chat with the same headings and numbering, and remind the user to save them. When a new chat continues the loop, use the earlier reports the user pasted or uploaded; if none are available, start a fresh loop and note that in the loop log.
 
 ## Language
 
