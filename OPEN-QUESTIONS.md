@@ -1,8 +1,17 @@
-# Open questions (v0.1 defaults are guesses until confirmed)
+# Decisions and open questions
 
-| Question | v0.1 default |
+## Decided by Sudhakar (2026-12-18)
+
+- Every run starts with Agenda 1 (how the work will be done). Agenda N is built from all earlier agendas and reports.
+- Agenda approval is the user's choice: approve every agenda, or let the loop run on its own (auto). Switchable from the dashboard.
+- At least 3 loops always run. With no result after 3 loops, the AI stops and offers: change the approach, give new input, run 3 more, or stop.
+- Old reports are never edited, because the mistake must stay on record. Corrections are noted in the new report and the knowledge ledger.
+- Archify is installed with the looping skill every time and draws a live dashboard (flowchart + hierarchy) that grows with the loop.
+
+## Still open (v0.2 defaults are guesses)
+
+| Question | Current default |
 |---|---|
-| Does the user approve each new agenda before the next loop? | Yes (`every-agenda` mode). Can be changed per loop to every-report, every-k or auto. |
-| Max loops before the AI checks in? | 5 |
-| When a later report proves an earlier one wrong, edit the old report or only note it? | Old reports are never edited. Correction goes in the new report + knowledge ledger. |
 | Exact trigger keywords? | "looping research", "loop research", "research loop", "लूपिंग रिसर्च", "लूप रिसर्च" |
+| Dashboard design (panels, order, look) | Status, flowchart, hierarchy, evidence chart, open problems, commands |
+| Dashboard "buttons" | Copy buttons with a command to paste in the chat (a static page cannot talk to the AI by itself) |

@@ -2,7 +2,7 @@
 
 - Loops run: {N}
 - Stop goal:
-- Why the loop stopped: goal met / user stopped / max loops
+- Why the loop stopped: goal met / user stopped / user chose to stop at a 3-loop check-in
 
 ## Result
 

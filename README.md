@@ -6,10 +6,12 @@ AI skills for "work looping": doing work in numbered loops where every new loop 
 
 | Skill | Status | Trigger words |
 |---|---|---|
-| [looping-research](skills/looping-research/SKILL.md) | Ready (v0.1) | "looping research", "loop research", "research loop", "लूपिंग रिसर्च", "लूप रिसर्च" |
+| [looping-research](skills/looping-research/SKILL.md) | Ready (v0.2) | "looping research", "loop research", "research loop", "लूपिंग रिसर्च", "लूप रिसर्च" |
 | looping-testing | Planned | |
 | looping-building | Planned | |
 | reverse-engineering loop | Planned | |
+
+Every looping skill comes with [Archify](https://github.com/tt-a1i/archify) (Apache-2.0, by tt-a1i), vendored unchanged in [skills/archify](skills/archify/VENDORED.md). It draws the live loop dashboard: a flowchart and a hierarchy diagram that grow after every agenda and report.
 
 All skills share one base: [loop-core.md](skills/looping-research/references/loop-core.md).
 
@@ -17,12 +19,13 @@ All skills share one base: [loop-core.md](skills/looping-research/references/loo
 
 Each skill is one self-contained folder (`skills/<name>/`).
 
-- **Claude (claude.ai / desktop app):** zip the folder (`cd skills && zip -r looping-research.zip looping-research`) and upload it under Settings > Capabilities > Skills. Or use the ready zip from `dist/`.
-- **Claude Code:** copy the folder to `~/.claude/skills/looping-research/` (all projects) or `.claude/skills/looping-research/` (one project).
+- **Claude (claude.ai / desktop app):** upload `dist/looping-research.zip` under Settings > Capabilities > Skills. Archify is inside it (`vendor/archify`), so one upload installs both. Rebuild the zip with `./build-bundle.sh`.
+- **Claude Code / other agents with a skills folder:** run `./install.sh` (installs into `~/.claude/skills`) or `./install.sh <skills-dir>`. It always installs Archify too.
+- The dashboard needs Node 18+ and the AI must be able to run commands. Without that, the loop still works; only the dashboard is skipped.
 - **Other AIs (ChatGPT custom GPT, Gemini Gem, etc.):** paste the contents of `SKILL.md` and `references/loop-core.md` into the instructions, and upload the `templates/` files as knowledge files.
 
 Then just say the trigger word, for example: "Looping research start karo: topic ...".
 
 ## Open decisions
 
-See [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). Defaults chosen for v0.1 are marked there.
+See [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). Decisions so far and the remaining defaults are listed there.
