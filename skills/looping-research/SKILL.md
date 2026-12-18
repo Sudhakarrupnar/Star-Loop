@@ -136,6 +136,7 @@ For loop N:
    - Not met and N is 3, 6, 9...: follow "The 3-loop rule".
    - Otherwise: start loop N+1.
 10. **Update the dashboard** (see "Dashboard"). Do this after every agenda and every report, so the dashboard grows with the loop.
+   The first build also shows it to the user automatically, and later builds update the same page (see "Show the dashboard").
 
 ## Step 2: Finish
 
@@ -179,7 +180,7 @@ The user can type these (the dashboard shows them with a Copy button). Also acce
 | `looping research: mode every-report` | Switches to `every-report`. |
 | `looping research: pause` | Stops after the current step and waits until told to continue. |
 | `looping research: stop` | Stops and writes the final report. |
-| `looping research: dashboard` | Rebuilds the dashboard and gives its link. |
+| `looping research: dashboard` | Rebuilds the dashboard and shows it again (opens it if it was closed). |
 
 Write every mode change in the loop log.
 
@@ -200,10 +201,32 @@ This skill always comes with **Archify** (an Apache-2.0 diagram skill by tt-a1i)
 Build it after every agenda and every report:
 
 ```bash
-node <this-skill>/scripts/build-dashboard.mjs loops/<topic-slug>
+node <this-skill>/scripts/build-dashboard.mjs loops/<topic-slug> --open
 ```
 
-It writes `loops/<topic-slug>/dashboard/dashboard.html`. Give the user that link (absolute path) each time.
+It writes `loops/<topic-slug>/dashboard/dashboard.html` and prints its `Dashboard URL`. While the loop runs, the
+page reloads itself every 5 seconds (not while the user has a step open), so one open tab stays live.
+
+### Show the dashboard (automatic, never ask)
+
+The user must see the dashboard without doing anything. On the **first** build, show it with the first way below
+that works where you run, and tell the user in one line where it is. On every later build, update that **same**
+page; do not open a new tab or make a new link each time.
+
+1. **You can publish pages** (for example an Artifacts or publish tool in claude.ai, Claude Code on the web or
+   Cowork): publish `dashboard/dashboard.html` as a private page titled "Looping Dashboard: <Project>". Save its id
+   and version in `dashboard/publish.json`. After every later build, republish the same page from
+   `publish.json` (update the saved version). Then also do 2 if you can.
+2. **You have browser tools** (for example Claude in Chrome; use Chrome when there is a choice): open the published
+   link, or the `Dashboard URL` if the browser runs on the same computer as the files, in a new tab once. Later,
+   reload that tab instead of opening a new one.
+3. **You run on the user's own computer** (Claude Code, Codex, Cursor and similar): the `--open` flag already
+   opened it in Chrome or the default browser on the first build. It writes `dashboard/.opened`, so later builds
+   do not open more tabs.
+4. **None of these works** (for example a cloud container with no publish tool and no browser): give the user the
+   file path once, say plainly that it could not be opened from here, and keep the loop going.
+
+Do this in auto mode without asking. Showing the dashboard never pauses the loop.
 It needs Node 18+. If the AI cannot run commands, skip the build, say so once, and keep the loop going.
 If Archify is not found, tell the user to install the full bundle (see the repository README).
 

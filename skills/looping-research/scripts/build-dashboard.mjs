@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
@@ -17,6 +18,7 @@ if (!dir || !fs.existsSync(dir)) {
 }
 const noRender = args.includes('--no-render');
 const full = args.includes('--full'); // default: clean status view; --full adds hierarchy, charts, commands
+const openIt = args.includes('--open'); // open dashboard.html in the browser on the first build (later builds: the page reloads itself)
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = (f) => (fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.join(dir, f), 'utf8') : '');
 
@@ -193,7 +195,10 @@ fs.mkdirSync(out, { recursive: true });
 const draft = path.join(out, 'dashboard.archify.md');
 fs.writeFileSync(draft, L.join('\n'));
 fs.writeFileSync(path.join(out, 'dashboard.html'), cleanPage());
-console.log(`Dashboard: ${path.resolve(path.join(out, 'dashboard.html'))}`);
+const page = path.resolve(path.join(out, 'dashboard.html'));
+console.log(`Dashboard: ${page}`);
+console.log(`Dashboard URL: ${pathToFileURL(page).href}`);
+if (openIt) openOnce(page);
 if (noRender) process.exit(0);
 
 // ---------- render with Archify ----------
@@ -325,5 +330,27 @@ for (const b of document.querySelectorAll('.step:not([disabled])')) b.addEventLi
   if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById('d' + b.dataset.i).hidden = false; }
 });
 for (const x of document.querySelectorAll('.x')) x.addEventListener('click', () => close(x.closest('.loop')));
+${done ? '' : `// Live: reload every 5 seconds while the loop runs, unless the user has a step open.
+setInterval(() => { if (!document.querySelector('.step[aria-expanded=true]') && !document.hidden) location.reload(); }, 5000);`}
 }</script></body></html>`;
+}
+
+// ---------- open in the browser once (Chrome first, else the default browser) ----------
+function openOnce(file) {
+  const mark = path.join(path.dirname(file), '.opened');
+  if (fs.existsSync(mark)) { console.log('Browser: already open; the page reloads itself every few seconds.'); return; }
+  const url = pathToFileURL(file).href;
+  const tries = process.platform === 'darwin'
+    ? [['open', ['-a', 'Google Chrome', url]], ['open', [url]]]
+    : process.platform === 'win32'
+      ? [['cmd', ['/c', 'start', '', 'chrome', url]], ['cmd', ['/c', 'start', '', url]]]
+      : [['google-chrome', [url]], ['google-chrome-stable', [url]], ['chromium', [url]], ['chromium-browser', [url]], ['xdg-open', [url]]];
+  const canShow = process.platform !== 'linux' || process.env.DISPLAY || process.env.WAYLAND_DISPLAY;
+  if (canShow) {
+    for (const [cmd, a] of tries) {
+      const r = spawnSync(cmd, a, { stdio: 'ignore', timeout: 15000 });
+      if (!r.error && r.status === 0) { fs.writeFileSync(mark, new Date().toISOString()); console.log(`Browser: opened ${url}`); return; }
+    }
+  }
+  console.log('Browser: could not open one here (no browser or no screen). Publish or open the Dashboard URL another way (see SKILL.md, "Show the dashboard").');
 }
