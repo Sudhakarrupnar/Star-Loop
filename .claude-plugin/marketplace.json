@@ -1,0 +1,14 @@
+{
+  "name": "star-loop",
+  "description": "Star-Loop: work looping skills. Every new agenda is built from all earlier agendas and reports, with a live Archify dashboard.",
+  "owner": {
+    "name": "Sudhakar"
+  },
+  "plugins": [
+    {
+      "name": "star-loop",
+      "source": "./",
+      "description": "Looping research skill (work looping, looping testing, building, security audit, reverse engineering) with Archify for the live loop dashboard."
+    }
+  ]
+}

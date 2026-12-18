@@ -2,6 +2,34 @@
 
 Open-source AI skills for "work looping": doing work in numbered loops where every new loop is built from the results of ALL earlier loops.
 
+## Quick install (just the link)
+
+Give your AI this link and say "install this": **https://github.com/Sudhakarrupnar/Star-Loop**
+Any AI agent that can run commands can follow [INSTALL.md](INSTALL.md).
+
+**Claude Code**, one line inside Claude Code (version 2.1.275 or later):
+
+```
+/plugin install star-loop --marketplace Sudhakarrupnar/Star-Loop
+```
+
+Or in two steps (works on older versions too, in Claude Code or as `claude plugin ...` in a terminal):
+
+```
+/plugin marketplace add Sudhakarrupnar/Star-Loop
+/plugin install star-loop@star-loop
+```
+
+**claude.ai / Claude desktop app:** download [`dist/looping-research.zip`](https://github.com/Sudhakarrupnar/Star-Loop/raw/main/dist/looping-research.zip) and upload it under Settings > Capabilities > Skills.
+
+**Any other agent with a skills folder:**
+
+```bash
+git clone --depth 1 https://github.com/Sudhakarrupnar/Star-Loop.git && cd Star-Loop && ./install.sh
+```
+
+Then say a trigger word, for example: "looping research start karo: topic ...".
+
 ## Skills
 
 | Skill | Status | Trigger words |
@@ -17,7 +45,7 @@ All skills share one base: [loop-core.md](skills/looping-research/references/loo
 
 Every loop can also use 25 extra techniques (T1 to T25) in [loop-techniques.md](skills/looping-research/references/loop-techniques.md): a loop 0 baseline, a results log with keep/discard, perspectives and expert questioning for agendas, PROCEED/REFINE/PIVOT decisions, plateau and circuit-breaker rules, an independent check before the loop may say "done", source checks for every number, and a novelty check. They were written for Star-Loop after studying the ten most-starred open-source AI loop projects. `scripts/loop-metrics.mjs` checks the results log for the best result, noise and plateaus.
 
-## Install
+## Other install options
 
 Each skill is one self-contained folder (`skills/<name>/`).
 
