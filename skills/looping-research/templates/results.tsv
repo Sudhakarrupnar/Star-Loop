@@ -1,0 +1,2 @@
+loop	metric	value	status	change
+0	{main metric}	{value}	keep	baseline (loop 0)

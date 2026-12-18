@@ -17,6 +17,10 @@ looping building and reverse engineering loops. Each skill adds its own steps; t
 10. **3-loop rule.** At least 3 loops always run. With no result after 3 loops (and after 6, 9, ...), change the approach yourself, record why, and continue.
 11. **Requirements and setup.** Find the skills and software the task needs early, suggest checked sources (official or well-starred repos) with install commands in one batched offer, and install only after the user's yes, each in its own setup sub-loop (install, then verify ready).
 12. **Live dashboard.** After every agenda and report, rebuild the Archify dashboard (flowchart + hierarchy) so it grows with the loop.
+13. **Measure against a baseline.** Loop 0 records where things stand; every loop is logged in `results.tsv` and compared with the baseline and the best result so far.
+14. **Learn once.** General lessons go in `lessons.md`, which every agenda reads first.
+15. **Drive, never acquit.** The loop moves itself forward, but the stop goal counts as met only after an independent check (a repeatable test or a fresh reviewer that sees only the files).
+16. **Techniques.** `references/loop-techniques.md` lists the techniques (T1 to T25) that every variant can use.
 
 ## Variant table
 

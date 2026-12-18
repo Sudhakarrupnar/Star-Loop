@@ -25,3 +25,11 @@ Claims that must not be made in public until checked.
 | Loop | Main change |
 |---|---|
 | 1 | |
+
+## Novelty check (T20)
+
+Closest prior work (papers, patents, repos, products) and how this result differs.
+
+## Review score (T21)
+
+Soundness, evidence, novelty, clarity (1 to 10 each), by an independent reviewer, with the weakest points.

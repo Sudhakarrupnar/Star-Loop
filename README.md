@@ -15,6 +15,8 @@ Every looping skill comes with [Archify](https://github.com/tt-a1i/archify) (Apa
 
 All skills share one base: [loop-core.md](skills/looping-research/references/loop-core.md).
 
+Every loop can also use 25 extra techniques (T1 to T25) in [loop-techniques.md](skills/looping-research/references/loop-techniques.md): a loop 0 baseline, a results log with keep/discard, perspectives and expert questioning for agendas, PROCEED/REFINE/PIVOT decisions, plateau and circuit-breaker rules, an independent check before the loop may say "done", source checks for every number, and a novelty check. They were written for Star-Loop after studying the ten most-starred open-source AI loop projects. `scripts/loop-metrics.mjs` checks the results log for the best result, noise and plateaus.
+
 ## Install
 
 Each skill is one self-contained folder (`skills/<name>/`).

@@ -5,6 +5,13 @@
 - Agenda: Agenda {N}
 - Sources used: (list with links)
 
+## Receipt (T13)
+
+- Done:
+- Evidence:
+- Result (main metric vs baseline and best so far):
+- Why the loop stopped here:
+
 ## Summary
 
 3 to 5 lines: what this loop found and what changed since the last report.
@@ -44,11 +51,18 @@ Items from Agenda {N} that were not completed, and why.
 
 Leads that look promising for loop {N+1}.
 
+## Decision (T14)
+
+- PROCEED / REFINE / PIVOT:
+- Why:
+- Plateau or circuit breaker triggered (T15, T16)? no / yes: what changes
+
 ## Stop check
 
 - Stop goal:
 - Met? yes / no
 - Reason:
+- Independent check (T17, T18): not done / passed / failed, by (test, script or fresh reviewer)
 
 ## Assumptions
 
