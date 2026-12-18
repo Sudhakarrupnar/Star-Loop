@@ -19,6 +19,12 @@ All skills share one base: [loop-core.md](skills/looping-research/references/loo
 
 Each skill is one self-contained folder (`skills/<name>/`).
 
+```bash
+git clone https://github.com/Sudhakarrupnar/work-looping.git
+cd work-looping
+./install.sh            # Claude Code: installs looping-research + archify into ~/.claude/skills
+```
+
 - **Claude (claude.ai / desktop app):** upload `dist/looping-research.zip` under Settings > Capabilities > Skills. Archify is inside it (`vendor/archify`), so one upload installs both. Rebuild the zip with `./build-bundle.sh`.
 - **Claude Code / other agents with a skills folder:** run `./install.sh` (installs into `~/.claude/skills`) or `./install.sh <skills-dir>`. It always installs Archify too.
 - The dashboard needs Node 18+ and the AI must be able to run commands. Without that, the loop still works; only the dashboard is skipped.
