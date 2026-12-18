@@ -1,0 +1,42 @@
+# Report {N}: {topic}
+
+- Date:
+- Agenda: Agenda {N}
+- Sources used: (list with links)
+
+## Summary
+
+3 to 5 lines: what this loop found and what changed since the last report.
+
+## Findings
+
+| ID | Finding | Evidence (source) | Status |
+|---|---|---|---|
+| R{N}-F1 | | | Verified / Likely / Unverified |
+| R{N}-F2 | | | |
+
+## Problems and open questions
+
+| ID | Problem or question | Why it matters |
+|---|---|---|
+| R{N}-P1 | | |
+
+## Corrections to earlier reports
+
+| Earlier ID | What was wrong | Correct view | Evidence |
+|---|---|---|---|
+| | | | |
+
+## Agenda items not finished
+
+Items from Agenda {N} that were not completed, and why.
+
+## Ideas for the next agenda
+
+Leads that look promising for loop {N+1}.
+
+## Stop check
+
+- Stop goal:
+- Met? yes / no
+- Reason:

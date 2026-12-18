@@ -1,0 +1,115 @@
+---
+name: looping-research
+description: Runs "looping research" - research in repeated loops where every new agenda is built from ALL previous reports, until a stop goal is reached. Use when the user says "looping research", "loop research", "research loop", "लूपिंग रिसर्च" or "लूप रिसर्च", or asks to research a topic in loops/rounds.
+---
+
+# Looping Research
+
+Looping research is a research method created by the user. Research is done in numbered loops.
+Each loop has an **Agenda** (what to research) and produces a **Report** (what was found).
+The key rule: **Agenda N is built from ALL previous reports (Report 1 to Report N-1), not only the last one.**
+The loop repeats until the stop goal is reached.
+
+```
+Plan ──> Agenda 1 ──> Research 1 ──> Report 1
+                                        │
+         Agenda 2 <── (Report 1) <──────┘
+            │
+            └──> Research 2 ──> Report 2
+                                   │
+         Agenda 3 <── (Report 1 + Report 2)
+            │
+            └──> Research 3 ──> Report 3
+                                   │
+         Agenda 4 <── (Report 1 + 2 + 3)   ... until the stop goal is met
+```
+
+The general loop rules (shared with future skills like looping testing and looping building) are in
+`references/loop-core.md`. Read it once before starting. This file adds the research-specific parts.
+
+## Step 0: Set up the loop (once)
+
+Before Research 1, confirm these with the user in one short message. If the user already gave them, do not ask again.
+
+1. **Topic and goal**: what is being researched and why.
+2. **Stop goal**: when the loop ends. Default for research: "an innovative, defensible product idea or answer emerges, and the latest loop found no major new problem". Other stop goals the user may choose: proper test results (testing) or 100% result (reverse engineering).
+3. **Starting plan**: the user's research plan, if any. If none, write a short plan and use it as Agenda 1.
+4. **Check-in mode** (see "Check-ins" below). Default: the user approves every new agenda.
+5. **Max loops before a check-in**: default 5.
+
+Write these into the loop log (`templates/loop-log.md`) as the loop header.
+
+## Step 1: Run one loop
+
+For loop N:
+
+1. **Read everything first.** Read the loop log, the knowledge ledger, and ALL reports 1..N-1. Never build an agenda from memory or from the last report only.
+2. **Build Agenda N** with `templates/agenda-template.md`. Every agenda item must cite where it came from (for example "R1-F3: open problem", "R2-C1: contradicts R1-F2"). Agenda sources:
+   - open problems and unanswered questions from any earlier report,
+   - new findings that need deeper checking,
+   - contradictions between reports,
+   - claims still marked "unverified",
+   - gaps nobody has looked at yet.
+3. **Check-in** if the check-in mode says so (default: show Agenda N and wait for approval).
+4. **Research.** Work through the agenda items. Use real sources (web search, papers, docs, code, data). Record every source. Separate clearly:
+   - **Verified** (backed by a reliable source or a test you ran),
+   - **Likely** (strong evidence, not fully confirmed),
+   - **Unverified / opinion**.
+   Never present an unverified claim as fact. The user may make public claims from these reports.
+5. **Write Report N** with `templates/report-template.md`. Number every finding (R{N}-F1, R{N}-F2, ...) and every problem (R{N}-P1, ...), so later agendas can cite them.
+6. **Corrections.** If Report N shows that an earlier report was wrong, do NOT edit the old report. Write the correction in Report N's "Corrections to earlier reports" section and update the knowledge ledger. Old reports stay as a true history.
+7. **Update the knowledge ledger** (`templates/knowledge-ledger.md`): the current best picture of everything known, with each line pointing to the report finding that supports it.
+8. **Stop check.** Ask: is the stop goal met? Write the answer and the reason at the end of Report N.
+   - Met: go to Step 2.
+   - Not met: start loop N+1.
+
+## Step 2: Finish
+
+When the stop goal is met, or the user says stop:
+
+1. Write a **Final Report**: the answer or product idea, the evidence chain (which finding in which report supports it), what is still unverified, and the risks.
+2. Give a short loop summary: how many loops, what each loop changed.
+
+## Check-ins
+
+| Mode | When the AI pauses for the user |
+|---|---|
+| `every-agenda` (default) | After building each agenda, before researching it. |
+| `every-report` | After each report, before building the next agenda. |
+| `every-k` | Every k loops (k = max loops before check-in). |
+| `auto` | Only when the stop goal is met or max loops is reached. |
+
+Whatever the mode, always pause when:
+- max loops before a check-in is reached (default 5),
+- two loops in a row produce no new findings (the loop is stuck: suggest a new direction),
+- the research needs money, an account, a private resource, or an action outside the conversation.
+
+## Where to save
+
+If the AI can write files, use this layout (one folder per topic):
+
+```
+loops/<topic-slug>/
+  loop-log.md            # header + one line per loop
+  knowledge-ledger.md    # current best picture, updated every loop
+  agenda-01.md
+  report-01.md
+  agenda-02.md
+  report-02.md
+  ...
+  final-report.md
+```
+
+If the AI cannot write files, output each agenda and report in the chat with the same headings and numbering, and remind the user to save them. When a new chat continues the loop, ask the user to paste or upload all earlier reports first.
+
+## Language
+
+Reply in the user's language. If the user writes in Hindi or Hinglish, reply in Hindi/Hinglish. Keep finding IDs (R1-F1) and template headings as they are so reports stay comparable.
+
+## Templates
+
+- `templates/agenda-template.md`
+- `templates/report-template.md`
+- `templates/knowledge-ledger.md`
+- `templates/loop-log.md`
+- `templates/final-report-template.md`
