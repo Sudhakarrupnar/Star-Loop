@@ -1,6 +1,6 @@
 {
   "name": "star-loop",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Work looping: Agenda -> Run -> Report loops where every new agenda is built from all earlier agendas and reports, with a live Archify dashboard. Includes the looping-research skill and Archify (Apache-2.0).",
   "author": {
     "name": "Sudhakar"
