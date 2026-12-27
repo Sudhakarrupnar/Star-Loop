@@ -9,6 +9,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
+import { evaluate } from './loop-state.mjs';
 
 const args = process.argv.slice(2);
 const dir = args.find((a) => !a.startsWith('--'));
@@ -24,7 +25,7 @@ const read = (f) => (fs.existsSync(path.join(dir, f)) ? fs.readFileSync(path.joi
 
 // ---------- parsing ----------
 const clean = (s, max = 60) => {
-  let t = String(s ?? '').replace(/\\\|/g, '/').replace(/[|{}<>*`\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+  let t = String(s ?? '').replace(/\\\|/g, '/').replace(/\\/g, '/').replace(/"/g, "'").replace(/[|{}<>*`\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
   if (t.length > max) t = t.slice(0, max - 1).trimEnd() + '…';
   return t;
 };
@@ -63,11 +64,17 @@ for (let n = 1; n <= 99; n++) {
   }));
   const problems = rowsWithId(report, new RegExp(`^R${n}-P\\d+$`)).map((c) => ({ id: c[0], text: c[1] }));
   const corrections = rowsWithId(section(report, 'Corrections'), /\S/).filter((c) => !/^earlier id$/i.test(c[0]) && !/^[-:\s]+$/.test(c[0]));
-  const met = !isPreparing(report) && /^\s*-\s*Met\?\s*:?\s*yes\b/im.test(report);
-  loops.push({ n, agenda, work, report, hasAgenda: !!agenda, hasReport: !!report && !isPreparing(report), items, findings, problems, corrections, met });
+  loops.push({ n, agenda, work, report, hasAgenda: !!agenda, hasReport: !!report && !isPreparing(report), items, findings, problems, corrections });
 }
-const final = read('final-report.md');
-const done = !!final || loops.some((l) => l.met);
+// The verdict comes only from loop-state.mjs. A "Met? yes" line or a final report never means "met".
+const verdict = evaluate(dir);
+const done = verdict?.status === 'complete';
+const ended = done || ['stopped', 'limit-reached'].includes(verdict?.status) || (!verdict && !!read('final-report.md'));
+const endText = (v, n) => {
+  const after = `after ${n} loop${n === 1 ? '' : 's'}`;
+  if (!v) return `Ended ${after}. Goal not confirmed: this loop has no loop-state.json.`;
+  return { complete: `Stop goal met ${after}.`, stopped: `Stopped by the user ${after}. Not complete.`, 'limit-reached': `Limit reached ${after}. Not complete.` }[v.status];
+};
 const last = loops[loops.length - 1];
 const lastRep = [...loops].reverse().find((l) => l.hasReport);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -79,8 +86,8 @@ const count = (s) => all('findings').filter((f) => f.status === s).length;
 const L = [];
 const state = !loops.length
   ? 'No loop has started yet. Agenda 1 comes first.'
-  : done
-    ? `The loop has stopped after ${loops.length} loop(s): the stop goal is met.`
+  : ended
+    ? endText(verdict, loops.length)
     : !last.hasReport
       ? `Loop ${last.n} is running: Agenda ${last.n} is ready, Report ${last.n} is not written yet.`
       : `Loop ${last.n} is finished. Next step: Agenda ${last.n + 1}, built from all ${last.n} reports and agendas.`;
@@ -103,7 +110,7 @@ if (!loops.length) {
   nodes.push('| a1 | Agenda 1 (next) | frontend | l1 |');
 } else {
   for (const l of loops) L.push(`| lane l${l.n} | Loop ${l.n} |`);
-  if (!done) L.push(`| lane l${last.n + 1} | Loop ${last.n + 1} (next) |`);
+  if (!ended) L.push(`| lane l${last.n + 1} | Loop ${last.n + 1} (next) |`);
   for (const l of loops) {
     nodes.push(`| a${l.n} | Agenda ${l.n} | frontend | l${l.n} | block:det-a${l.n} |`);
     details.push([`det-a${l.n}`, l.items.length ? l.items.map((c) => `${c[0]}: ${clean(c[1], 90)}`) : ['No agenda items yet']]);
@@ -113,16 +120,16 @@ if (!loops.length) {
     steps.push(`| st-a${l.n} | Agenda ${l.n} | ${l.n === 1 ? 'Made first, from the starting plan.' : `Built from ${range(l.n - 1, 'Agenda')} and ${range(l.n - 1, 'Report')}.`} ${plural(l.items.length, 'agenda item')}. | loop-flow | a${l.n} |`);
     if (l.hasReport) {
       nodes.push(`| rep${l.n} | Report ${l.n} | database | l${l.n} | block:det-rep${l.n} |`);
-      details.push([`det-rep${l.n}`, [...l.findings.map((f) => `${f.id} (${f.status}): ${clean(f.text, 80)}`), ...l.problems.map((p) => `${p.id} open: ${clean(p.text, 80)}`), ...l.corrections.map((c) => `Correction to ${c[0]}: ${clean(c[2] || c[1], 70)}`), `Stop goal met: ${l.met ? 'yes' : 'no'}`]]);
+      details.push([`det-rep${l.n}`, [...l.findings.map((f) => `${f.id} (${f.status}): ${clean(f.text, 80)}`), ...l.problems.map((p) => `${p.id} open: ${clean(p.text, 80)}`), ...l.corrections.map((c) => `Correction to ${c[0]}: ${clean(c[2] || c[1], 70)}`), `Stop goal met: ${done && l.n === last.n ? 'yes' : 'no'}`]]);
       edges.push(`| run${l.n} > rep${l.n} | |`);
-      steps.push(`| st-r${l.n} | Report ${l.n} | ${plural(l.findings.length, 'finding')}, ${plural(l.problems.length, 'open problem')}, ${plural(l.corrections.length, 'correction')}. Stop goal met: ${l.met ? 'yes' : 'no'}. | loop-flow | rep${l.n} |`);
+      steps.push(`| st-r${l.n} | Report ${l.n} | ${plural(l.findings.length, 'finding')}, ${plural(l.problems.length, 'open problem')}, ${plural(l.corrections.length, 'correction')}. Stop goal met: ${done && l.n === last.n ? 'yes' : 'no'}. | loop-flow | rep${l.n} |`);
       if (l.n < last.n) edges.push(`| rep${l.n} > a${l.n + 1} | ${l.n === 1 ? 'feeds' : '+ all earlier'} |`);
     }
   }
   if (done) {
     nodes.push(`| goal | Goal met | external | l${last.n} |`);
     edges.push(`| rep${last.n} > goal | stop | emphasis |`);
-  } else if (last.hasReport) {
+  } else if (!ended && last.hasReport) {
     nodes.push(`| a${last.n + 1} | Agenda ${last.n + 1} | frontend | l${last.n + 1} |`);
     edges.push(`| rep${last.n} > a${last.n + 1} | next | dashed |`);
   }
@@ -260,9 +267,9 @@ function cleanPage() {
     }
     return out;
   };
-  const statusOf = (steps, isDone, nLoops) => {
+  const statusOf = (steps, v, isEnded, nLoops) => {
     const c = steps[steps.length - 1];
-    return { cur: c, text: isDone ? `Stop goal met after ${plural(nLoops, 'loop')}.` : c ? `Loop ${c.loop}: ${c.kind} ${c.loop} ${c.prep ? 'preparing' : 'prepared'}` : 'Agenda 1 preparing' };
+    return { cur: c, text: isEnded ? endText(v, nLoops) : v?.status === 'paused' ? `Paused after ${plural(nLoops, 'finished loop')}.` : c ? `Loop ${c.loop}: ${c.kind} ${c.loop} ${c.prep ? 'preparing' : 'prepared'}` : 'Agenda 1 preparing' };
   };
   let uid = 0;
   const rowsOf = (steps) => {
@@ -273,8 +280,9 @@ function cleanPage() {
 ${list.filter((st) => !st.prep).map((st) => `<div class="detail" id="d${st.i}" hidden><div class="dh"><h3>${esc(st.kind)} ${n}</h3><button class="x" aria-label="Close">×</button></div>${st.body}</div>`).join('')}
 </section>`).join('');
   };
+  const checklist = (v) => !v ? '' : `<section class="goal"><h2>Completion conditions: ${v.conditions.filter((c) => c.met).length} of ${v.conditions.length} met</h2><ul>${v.conditions.map((c) => `<li class="${c.met ? 'met' : 'open'}"><b>${c.met ? '✓' : '○'}</b> ${esc(c.id)}: ${esc(c.text)}${c.met ? ` <small>${esc(c.evidence.join(', '))}</small>` : ''}</li>`).join('')}</ul>${v.unfinished.length ? `<p>Not finished: ${esc(v.unfinished.filter((u) => !v.conditions.some((c) => u.startsWith(`${c.id}: `))).join('; ') || 'the open conditions above')}.</p>` : ''}<p>Loops: ${v.loops} finished, at least ${v.min}, at most ${v.maxLoops}.</p></section>`;
   const mainSteps = stepsOf(dir, workType);
-  const { cur, text: status } = statusOf(mainSteps, done, loops.length);
+  const { cur, text: status } = statusOf(mainSteps, verdict, ended, verdict ? verdict.loops : loops.length);
   const rowsHtml = rowsOf(mainSteps);
   // Setup sub-loops: folders named setup-<tool>/ inside the loop folder (one per approved install).
   const subs = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.startsWith('setup-')).map((e) => {
@@ -282,9 +290,11 @@ ${list.filter((st) => !st.prep).map((st) => `<div class="detail" id="d${st.i}" h
     const lg = fs.existsSync(path.join(d, 'loop-log.md')) ? fs.readFileSync(path.join(d, 'loop-log.md'), 'utf8') : '';
     const name = clean((lg.match(/^#\s*Loop log:\s*(.+)$/m) || [])[1] || e.name.replace(/^setup-/, 'Install '), 60);
     const st = stepsOf(d, clean(field(lg, 'Work type'), 30) || 'Install');
-    const isDone = fs.existsSync(path.join(d, 'final-report.md')) || /^\s*-\s*Met\?\s*:?\s*yes\b/im.test(fs.existsSync(path.join(d, `report-${pad(Math.max(1, ...st.map((x) => x.loop)))}.md`)) ? fs.readFileSync(path.join(d, `report-${pad(Math.max(1, ...st.map((x) => x.loop)))}.md`), 'utf8') : '');
-    const sx = statusOf(st, isDone, Math.max(0, ...st.map((x) => x.loop)));
-    return `<section class="sub"><h2 class="subh">Setup loop: ${esc(name)}</h2><div class="now small"><span class="dot${sx.cur && sx.cur.prep && !isDone ? ' p' : ''}"></span>${esc(isDone ? 'Ready' : sx.text)}</div>${rowsOf(st)}</section>`;
+    const v = evaluate(d);
+    const isDone = v?.status === 'complete';
+    const isEnded = isDone || ['stopped', 'limit-reached'].includes(v?.status) || (!v && fs.existsSync(path.join(d, 'final-report.md')));
+    const sx = statusOf(st, v, isEnded, v ? v.loops : Math.max(0, ...st.map((x) => x.loop)));
+    return `<section class="sub"><h2 class="subh">Setup loop: ${esc(name)}</h2><div class="now small"><span class="dot${isDone || (!isEnded && sx.cur && !sx.cur.prep) ? '' : ' p'}"></span>${esc(isDone ? 'Ready' : sx.text)}</div>${checklist(v)}${rowsOf(st)}</section>`;
   }).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Looping Dashboard</title>
@@ -314,11 +324,13 @@ h2{font-size:13px;color:var(--mute);margin:0 0 10px;font-weight:600}
 .detail h3+h3,.detail h4,.detail h5{font-size:15px;margin:14px 0 4px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
 code{overflow-wrap:anywhere}
+.goal{padding:4px 0 14px}.goal ul{list-style:none;margin:0;padding:0}.goal p{color:var(--mute);margin:8px 0 0}.goal .met b{color:var(--ok)}.goal small{color:var(--mute)}
 .sub{margin-top:28px;border-top:3px solid var(--line);padding-top:8px}.subh{font-size:18px;color:var(--ink);margin:10px 0}.now.small{font-size:16px;padding:10px 14px}
 </style></head><body><main>
 <h1>Looping Dashboard</h1>
 <p class="assign">Looping Dashboard is assigned for your project: <b>${esc(project)}</b></p>
-<div class="now"><span class="dot${cur && cur.prep ? ' p' : ''}"></span>${esc(status)}</div>
+<div class="now"><span class="dot${done || (!ended && cur && !cur.prep) ? '' : ' p'}"></span>${esc(status)}</div>
+${checklist(verdict)}
 ${rowsHtml || '<section class="loop"><h2>Loop 1</h2><div class="chain"><button class="step prep" disabled>Agenda 1<small>preparing…</small></button></div></section>'}
 ${subs}
 </main>
@@ -330,7 +342,7 @@ for (const b of document.querySelectorAll('.step:not([disabled])')) b.addEventLi
   if (!open) { b.setAttribute('aria-expanded', 'true'); document.getElementById('d' + b.dataset.i).hidden = false; }
 });
 for (const x of document.querySelectorAll('.x')) x.addEventListener('click', () => close(x.closest('.loop')));
-${done ? '' : `// Live: reload every 5 seconds while the loop runs, unless the user has a step open.
+${ended ? '' : `// Live: reload every 5 seconds while the loop runs, unless the user has a step open.
 setInterval(() => { if (!document.querySelector('.step[aria-expanded=true]') && !document.hidden) location.reload(); }, 5000);`}
 }</script></body></html>`;
 }

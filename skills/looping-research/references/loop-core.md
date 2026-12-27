@@ -11,7 +11,7 @@ looping building and reverse engineering loops. Each skill adds its own steps; t
 4. **Traceability.** Every item in an output gets an ID (R{N}-F{k} for findings, R{N}-P{k} for problems). Every item in an input cites the IDs it came from.
 5. **Immutable history.** Old outputs are never edited. Corrections are written in the newest output and in the ledger.
 6. **One ledger.** A single "knowledge ledger" holds the current best picture, updated every loop, each line pointing to its source IDs.
-7. **Explicit stop goal.** The loop ends only when the agreed stop goal is met, or the user stops it. Every output ends with a stop check.
+7. **Explicit stop goal.** The loop ends only when `scripts/loop-state.mjs` says so: every completion condition is met with evidence, at least 3 loops are finished and the independent check passed; or the user stops it; or the upper limit is reached, which is reported as not complete. Every output ends with a stop check.
 8. **Honest evidence.** Every claim is marked Verified, Likely or Unverified. No unverified claim is presented as fact.
 9. **Autonomous.** Once given a task, run to the result without asking questions or interrupting. Make assumptions, record them, continue. Only exception: warn once about risky or grey-area steps (continue if the user takes responsibility); decline clearly illegal or harmful steps and continue with the lawful work.
 10. **3-loop rule.** At least 3 loops always run. With no result after 3 loops (and after 6, 9, ...), change the approach yourself, record why, and continue.

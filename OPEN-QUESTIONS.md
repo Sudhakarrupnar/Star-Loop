@@ -11,6 +11,10 @@
 - Trigger keywords, all in English: "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering", "run loop".
 - Archify is installed with the looping skill every time and draws a live dashboard (flowchart + hierarchy) that grows with the loop.
 
+## Decided by Sudhakar (2026-12-27)
+
+- The stop decision is made in code: completion conditions, at least 3 loops and an independent check. An upper limit reports what is unfinished.
+
 ## Still open
 
 None right now.

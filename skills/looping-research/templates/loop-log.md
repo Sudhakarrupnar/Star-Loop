@@ -8,6 +8,8 @@
 - Stop goal:
 - Starting plan:
 - Main metric (T3): name, higher / lower is better
+- Completion conditions: see loop-state.json
+- Upper limit: 10 loops
 - Budget per run (T5):
 - Mode: auto (default) / every-agenda / every-report
 - Loop rounds: at least 3; after every 3 loops without a result, the AI changes the approach itself and continues

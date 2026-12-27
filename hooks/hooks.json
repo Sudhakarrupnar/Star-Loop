@@ -1,0 +1,17 @@
+{
+  "description": "Keeps a running Star-Loop going until its completion conditions, minimum loops and independent check are done.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/skills/looping-research/scripts/stop-hook.mjs"],
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

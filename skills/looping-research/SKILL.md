@@ -11,6 +11,8 @@ Two key rules:
 1. **Always start with Agenda 1.** Whenever looping research is called, first make Agenda 1 (how the work will be done). No research runs before Agenda 1 exists.
 2. **Agenda N is built from ALL previous agendas and reports** (Agenda 1..N-1 and Report 1..N-1), not only the last ones.
 The loop repeats until the stop goal is reached.
+3. **The script decides when the loop is complete, not you.** `scripts/loop-state.mjs` holds the completion
+   conditions and gives the verdict. Never write or say "complete" or "goal met" unless it prints `Status: complete`.
 
 The loop works for any kind of work, not only research. Example, a security audit:
 Agenda 1 says how the audit will be done -> Audit 1 runs per Agenda 1 -> Report 1 ->
@@ -48,7 +50,7 @@ Once the user gives a task, run it to the result **without asking a single quest
 - Do not wait for approval between steps. Do not ask the user to choose anything.
 - Where something is unclear, make the most reasonable assumption, write it in the "Assumptions" section of the
   current agenda or report, and continue. A later loop can correct it.
-- Keep looping until the stop goal is met. Change the approach yourself when progress stalls (see "The 3-loop rule").
+- Keep looping until `loop-state.mjs next` prints a status other than `running`. Change the approach yourself when progress stalls (see "The 3-loop rule").
 - The user can still type a command at any time (see "Commands"); act on it, then continue.
 
 **Speaking up (only these cases):** the one batched install offer (see "Requirements scan"), and warnings:
@@ -94,8 +96,19 @@ Fill these in yourself from the user's request and context, and write them into 
 3. **Starting plan**: the user's plan, if any. It is input for Agenda 1, not a replacement. Agenda 1 is always written first (with `templates/agenda-template.md`) and says how the work will be done: scope, method, sources or tools, and what "done" looks like for loop 1.
 4. **Mode**: `auto` (default). See "Modes".
 5. **Loop rounds**: at least 3 loops always run (see "The 3-loop rule").
+   Upper limit: 10 loops unless the user gives another number of loops or a time limit.
 6. **Main metric and budget**: one main metric that shows progress toward the stop goal (T3) and a fixed budget per run (T5).
 7. **Loop 0 baseline**: write `baseline.md` (`templates/baseline.md`) with where things stand now, start `results.tsv` (`templates/results.tsv`) with loop 0, and create `lessons.md` (`templates/lessons.md`) (T1, T2, T12).
+
+8. **Completion conditions**: break the stop goal into a checklist of things that can each be checked, covering the full
+   depth of what the user asked (not only the easy part). Then create the state file:
+
+   ```bash
+   node <this-skill>/scripts/loop-state.mjs init loops/<topic-slug> --condition "..." --condition "..." --max-loops 10
+   ```
+
+   Add `--max-hours N` for a time limit. Add a condition found later with `add`. Never drop or soften a condition.
+   If you cannot run commands, keep the same checklist in the loop log and follow the same rules by hand.
 
 ## Step 1: Run one loop
 
@@ -128,24 +141,29 @@ For loop N:
    `node <this-skill>/scripts/loop-metrics.mjs loops/<topic-slug>` (add `--lower-is-better` when lower wins).
    Write PROCEED, REFINE or PIVOT in the report (T14). If it prints PLATEAU or CIRCUIT BREAKER, follow T15 or T16
    in the next agenda. Add general lessons to `lessons.md` (T12). Mark the step status in the loop log (T23).
-9. **Stop check.** Decide: is the stop goal met? Write the answer and the reason at the end of Report N.
-   "Met" needs two signals: the report's evidence and an independent check (a repeatable test, or a fresh reviewer
-   that gets only the file paths and the task, T17, T18). Without the independent check, it is not met.
-   - Met and N >= 3: go to Step 2.
-   - Met but N < 3: keep going. Use the next loops to challenge and verify the result.
-   - Not met and N is 3, 6, 9...: follow "The 3-loop rule".
-   - Otherwise: start loop N+1.
+9. **Stop check (done by the script).** Go through the completion conditions one by one:
+   - Met: `loop-state.mjs tick loops/<topic-slug> C1 --evidence R2-F1` (a finding ID or a file; it must exist).
+   - No longer true: `loop-state.mjs untick loops/<topic-slug> C1`.
+   Then run `loop-state.mjs next loops/<topic-slug>` and do what it prints:
+   - `running` + "Run loop N+1": start the next loop at once. Its agenda covers everything listed as unfinished.
+     After loops 3, 6, 9, ... also follow "The 3-loop rule".
+   - `running` + "Get an independent check": give a fresh reviewer (T17, T18) only the file paths and
+     `templates/review-template.md`. The reviewer writes `review-NN.md`; you do not write or change its verdict.
+     Record it with `loop-state.mjs review loops/<topic-slug>`. A failed loop stays failed: fix the problems in the next loop.
+   - `complete`, `limit-reached` or `stopped`: go to Step 2.
+   Copy the printed status into the "Stop check" of Report N.
 10. **Update the dashboard** (see "Dashboard"). Do this after every agenda and every report, so the dashboard grows with the loop.
    The first build also shows it to the user automatically, and later builds update the same page (see "Show the dashboard").
 
 ## Step 2: Finish
 
-When the stop goal is met, or the user says stop:
+When the script prints `complete`, `limit-reached` or `stopped` (if the user says stop, run `loop-state.mjs stop` first):
 
 1. Write a **Final Report**: the answer or product idea, the evidence chain (which finding in which report supports it), what is still unverified, and the risks.
    Before calling anything new or "first", run a novelty check against prior work (T20). Have the final report
    reviewed and scored by an independent reviewer (T21). For building and testing, group the kept changes into
    small reviewable sets (T25).
+   With `limit-reached` or `stopped`, start the final report with "Not complete" and copy the script's unfinished list.
 2. Give a short loop summary: how many loops, what each loop changed.
 
 ## The 3-loop rule
@@ -157,7 +175,8 @@ When the stop goal is met, or the user says stop:
      Do it by branching out (T15): try 2 or 3 different directions in small runs with the same budget and keep the winner,
   3. record the new approach in the loop log and build the next agenda with it,
   4. continue looping.
-- If the loop truly cannot move (every approach tried, or everything left "needs the user"), write the final report
+- If the loop truly cannot move (every approach tried, or everything left "needs the user"), run
+  `loop-state.mjs pause loops/<topic-slug> "needs the user: ..."` and write a report
   with the best result reached, what is still missing, and exactly what input from the user would unblock it.
 
 ## Modes
@@ -182,7 +201,14 @@ The user can type these (the dashboard shows them with a Copy button). Also acce
 | `looping research: stop` | Stops and writes the final report. |
 | `looping research: dashboard` | Rebuilds the dashboard and shows it again (opens it if it was closed). |
 
-Write every mode change in the loop log.
+Write every mode change in the loop log, and pass it to the script: `loop-state.mjs mode`, `pause`, `resume` or `stop`.
+To go past the limit, the user can raise it: `loop-state.mjs limit loops/<topic-slug> --max-loops 20`.
+
+## Stop hook (Claude Code plugin)
+
+Installed as a plugin in Claude Code, a Stop hook asks the same script each time Claude tries to stop. While the loop
+is `running` in `auto` mode, Claude is sent on to the next step. It lets go when nothing changed on 3 stops in a row,
+and says the loop is not complete. Other installs have no hook: there, run `next` yourself before you stop.
 
 ## Dashboard (Archify, required)
 
@@ -247,6 +273,8 @@ loops/<topic-slug>/
   agenda-02.md
   report-02.md
   ...
+  review-NN.md            # written by the independent reviewer
+  loop-state.json         # completion conditions and limits; change it only with loop-state.mjs
   final-report.md
   setup-<tool-slug>/      # one setup sub-loop per approved install (same files)
   dashboard/dashboard.html   # rebuilt after every agenda and report
@@ -266,6 +294,7 @@ Reply in the user's language. If the user writes in Hindi or Hinglish, reply in 
 - `templates/loop-log.md`
 - `templates/run-template.md`
 - `templates/final-report-template.md`
+- `templates/review-template.md`
 - `templates/baseline.md`
 - `templates/results.tsv`
 - `templates/lessons.md`
