@@ -52,3 +52,5 @@ For an innovative idea, "new" means: nobody has it working in practice. Never de
 - Only a judgement is possible (for example "looks calm"): `result`, with a screenshot or finding as evidence. It is shown
   as a judgement, and the independent reviewer has to agree.
 - It fails: write that down with the real result. Fix the work, not the test.
+- The script cannot open any site, but the browser can: you are probably behind a proxy. Set `NODE_USE_ENV_PROXY=1` (newer Node versions) and
+  run the check again. A check that could not run is never a pass.
