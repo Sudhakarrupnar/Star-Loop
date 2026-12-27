@@ -52,6 +52,12 @@ const project = clean(field(log, 'Project'), 60) || topic;
 const workType = clean(field(log, 'Work type'), 30) || 'Research';
 const isPreparing = (text) => /^\s*-\s*Status\s*:\s*preparing/im.test(text);
 
+// The verdict comes only from loop-state.mjs. A "Met? yes" line or a final report never means "met".
+const verdict = evaluate(dir);
+// "Verified" in a report is only a claim. It is shown as verified when a proof or the reviewer backs it.
+const PROOF = { run: 'Verified by a run', source: 'Verified: found in the source', confirmed: 'Verified by the reviewer', unproven: 'Claimed, NOT proven', downgraded: 'Not verified (corrected)' };
+const proofOf = (id, v) => v?.findings[id] || 'unproven';
+
 const loops = [];
 for (let n = 1; n <= 99; n++) {
   const agenda = read(`agenda-${pad(n)}.md`);
@@ -60,14 +66,12 @@ for (let n = 1; n <= 99; n++) {
   if (!agenda && !report && !work) break;
   const items = rowsWithId(agenda, new RegExp(`^A${n}-\\d+$`));
   const findings = rowsWithId(report, new RegExp(`^R${n}-F\\d+$`)).map((c) => ({
-    id: c[0], text: c[1], status: /^verified/i.test(c[3] || '') ? 'Verified' : /^likely/i.test(c[3] || '') ? 'Likely' : 'Unverified',
+    id: c[0], text: c[1], status: /^\W*verified/i.test(c[3] || '') ? (['run', 'source', 'confirmed'].includes(proofOf(c[0], verdict)) ? 'Verified' : 'Unverified') : /^likely/i.test(c[3] || '') ? 'Likely' : 'Unverified',
   }));
   const problems = rowsWithId(report, new RegExp(`^R${n}-P\\d+$`)).map((c) => ({ id: c[0], text: c[1] }));
   const corrections = rowsWithId(section(report, 'Corrections'), /\S/).filter((c) => !/^earlier id$/i.test(c[0]) && !/^[-:\s]+$/.test(c[0]));
   loops.push({ n, agenda, work, report, hasAgenda: !!agenda, hasReport: !!report && !isPreparing(report), items, findings, problems, corrections });
 }
-// The verdict comes only from loop-state.mjs. A "Met? yes" line or a final report never means "met".
-const verdict = evaluate(dir);
 const done = verdict?.status === 'complete';
 const ended = done || ['stopped', 'limit-reached'].includes(verdict?.status) || (!verdict && !!read('final-report.md'));
 const endText = (v, n) => {
@@ -85,7 +89,7 @@ const count = (s) => all('findings').filter((f) => f.status === s).length;
 // ---------- page ----------
 const L = [];
 const state = !loops.length
-  ? 'No loop has started yet. Agenda 1 comes first.'
+  ? verdict?.status === 'waiting-approval' ? 'The checklist is waiting for your approval. No work has started.' : 'No loop has started yet. Agenda 1 comes first.'
   : ended
     ? endText(verdict, loops.length)
     : !last.hasReport
@@ -135,6 +139,13 @@ if (!loops.length) {
   }
 }
 L.push(...nodes, ...edges, '');
+if (verdict) {
+  L.push(`## What will be checked? Checklist version ${verdict.checklist.version} {#checklist}`, '');
+  L.push(verdict.checklist.approved ? 'You approved this checklist.' : 'Waiting for your approval. No work starts before it.', '');
+  L.push('| Point | What must be true | How it is checked | State |', '| --- | --- | --- | --- |');
+  for (const c of verdict.conditions) L.push(`| ${c.id} | ${clean(c.text, 120)} | ${clean(c.how, 120)} | ${!verdict.checklist.approved ? 'Not started' : c.met ? { run: 'Proven by a run', source: 'Proven by the source', judged: verdict.reviewer ? 'Judged, reviewer agreed' : 'Judged by the AI, not proven' }[c.proof] : clean(c.why, 60)} |`);
+  L.push('');
+}
 if (full && steps.length) L.push('@steps id=loop-steps', ...steps, '');
 if (details.length) {
   L.push('## Step details {#details}', '');
@@ -190,7 +201,8 @@ const nextN = !loops.length ? 1 : last.hasReport ? last.n + 1 : last.n;
 if (full) {
 L.push('## What can you tell the loop next? {#controls}', '');
 L.push(`Current mode: **${mode}**. Copy a command and paste it in the chat with the AI.`, '');
-L.push(`\`\`\`text title="Approve the agenda and run loop ${nextN}"`, `looping research: approve agenda ${nextN}`, '```', '');
+if (verdict?.status === 'waiting-approval') L.push('```text title="Approve the checklist and start"', 'checklist ok', '```', '');
+else L.push(`\`\`\`text title="Approve the agenda and run loop ${nextN}"`, `looping research: approve agenda ${nextN}`, '```', '');
 L.push('```text title="Run on its own until the stop goal (auto mode)"', 'looping research: mode auto', '```', '');
 L.push('```text title="Ask before every new agenda"', 'looping research: mode every-agenda', '```', '');
 L.push('```text title="Pause the loop"', 'looping research: pause', '```', '');
@@ -257,19 +269,20 @@ function cleanPage() {
   };
   // Only steps that exist are shown. A file with "- Status: preparing" shows as preparing.
   const strip = (t) => md(t.replace(/^\s*#\s+.*\n?/, '').replace(/^\s*-\s*Status\s*:.*\n?/im, ''));
-  const stepsOf = (d, wt) => {
+  const honest = (t, v) => t.replace(/^(\s*\|\s*(R\d+-F\d+)\s*\|.*\|)\s*\W*verified[^|]*\|\s*$/gim, (_, row, id) => `${row} ${PROOF[proofOf(id, v)]} |`);
+  const stepsOf = (d, wt, v) => {
     const rd = (f) => (fs.existsSync(path.join(d, f)) ? fs.readFileSync(path.join(d, f), 'utf8') : '');
     const out = [];
     for (let n = 1; n <= 99; n++) {
       const files = [['Agenda', rd(`agenda-${pad(n)}.md`)], [wt, rd(`run-${pad(n)}.md`)], ['Report', rd(`report-${pad(n)}.md`)]];
       if (!files.some(([, t]) => t)) break;
-      for (const [kind, t] of files) if (t) out.push({ loop: n, kind, prep: isPreparing(t), body: strip(t) });
+      for (const [kind, t] of files) if (t) out.push({ loop: n, kind, prep: isPreparing(t), body: strip(kind === 'Report' ? honest(t, v) : t) });
     }
     return out;
   };
   const statusOf = (steps, v, isEnded, nLoops) => {
     const c = steps[steps.length - 1];
-    return { cur: c, text: isEnded ? endText(v, nLoops) : v?.status === 'paused' ? `Paused after ${plural(nLoops, 'finished loop')}.` : c ? `Loop ${c.loop}: ${c.kind} ${c.loop} ${c.prep ? 'preparing' : 'prepared'}` : 'Agenda 1 preparing' };
+    return { cur: c, text: isEnded ? endText(v, nLoops) : v?.status === 'waiting-approval' ? `Waiting for your approval of checklist version ${v.checklist.version}` : v?.status === 'paused' ? `Paused after ${plural(nLoops, 'finished loop')}.` : c ? `Loop ${c.loop}: ${c.kind} ${c.loop} ${c.prep ? 'preparing' : 'prepared'}` : 'Agenda 1 preparing' };
   };
   let uid = 0;
   const rowsOf = (steps) => {
@@ -280,8 +293,22 @@ function cleanPage() {
 ${list.filter((st) => !st.prep).map((st) => `<div class="detail" id="d${st.i}" hidden><div class="dh"><h3>${esc(st.kind)} ${n}</h3><button class="x" aria-label="Close">×</button></div>${st.body}</div>`).join('')}
 </section>`).join('');
   };
-  const checklist = (v) => !v ? '' : `<section class="goal"><h2>Completion conditions: ${v.conditions.filter((c) => c.met).length} of ${v.conditions.length} met</h2><ul>${v.conditions.map((c) => `<li class="${c.met ? 'met' : 'open'}"><b>${c.met ? '✓' : '○'}</b> ${esc(c.id)}: ${esc(c.text)}${c.met ? ` <small>${esc(c.evidence.join(', '))}</small>` : ''}</li>`).join('')}</ul>${v.unfinished.length ? `<p>Not finished: ${esc(v.unfinished.filter((u) => !v.conditions.some((c) => u.startsWith(`${c.id}: `))).join('; ') || 'the open conditions above')}.</p>` : ''}<p>Loops: ${v.loops} finished, at least ${v.min}, at most ${v.maxLoops}.</p></section>`;
-  const mainSteps = stepsOf(dir, workType);
+  // The checklist the user approves, then the live state of every point and test method.
+  const checklist = (v) => {
+    if (!v) return '';
+    const { version, approved, history } = v.checklist;
+    const change = history.at(-1);
+    const isNew = (c) => version > 1 && change.added.includes(c.id);
+    const loose = v.unfinished.filter((u) => !v.conditions.some((c) => u.startsWith(`${c.id}: `)));
+    const banner = approved
+      ? `<p class="ok">Checklist version ${version} is approved.</p>`
+      : `<div class="ask"><b>Your approval is needed. No work starts before it.</b><p>Read the ${plural(v.conditions.length, 'point')} below. In the chat, type <code>checklist ok</code> to start, or type what is missing or wrong and a new version is made.</p></div>`;
+    const changed = version > 1 ? `<p>Version ${version}, after you said: “${esc(change.input)}”. ${change.added.length} added${change.dropped.length ? `, ${esc(change.dropped.join(', '))} removed` : ''}.</p>` : '';
+    const row = (c) => `<tr><td>${approved ? (c.met ? '<b class="met">✓</b>' : '○') : '○'} ${esc(c.id)}</td><td>${esc(c.text)}${isNew(c) ? ' <mark>new</mark>' : ''}</td><td>${esc(c.how)}</td>${approved ? `<td>${c.met ? `${{ run: 'Proven by a run', source: 'Proven by the source', judged: v.reviewer ? 'Judged, reviewer agreed' : 'Judged by the AI, not proven' }[c.proof]} <small>${esc(c.evidence.join(', '))}</small>` : esc(c.why)}</td>` : ''}</tr>`;
+    const tests = approved && v.methods.length ? `<details><summary>Test methods: ${v.methods.filter((m) => m.outcome === 'pass').length} of ${v.methods.filter((m) => !m.retired).length} passed</summary><div class="scroll"><table><thead><tr><th>Method</th><th>Level</th><th>How</th><th>Points</th><th>Result</th></tr></thead><tbody>${v.methods.map((m) => `<tr><td>${esc(m.id)}</td><td>${esc(m.level)}</td><td>${esc(m.text)}</td><td>${esc(m.points.join(', '))}</td><td>${esc(m.outcome)}${m.proof ? ` <code>${esc(m.proof)}</code>` : m.kind === 'judged' ? ' (judgement)' : ''}${m.retired ? `: ${esc(m.retired)}` : ''}</td></tr>`).join('')}</tbody></table></div></details>` : '';
+    return `<section class="goal"><h2>Checklist${approved ? `: ${v.conditions.filter((c) => c.met).length} of ${v.conditions.length} points hold` : ` version ${version}`}</h2>${banner}${changed}<div class="scroll"><table><thead><tr><th>Point</th><th>What must be true</th><th>How it is checked</th>${approved ? '<th>State</th>' : ''}</tr></thead><tbody>${v.conditions.map(row).join('')}</tbody></table></div>${tests}${approved && loose.length ? `<p>Not finished: ${esc(loose.join('; '))}.</p>` : ''}<p>Loops: ${v.loops} finished, at least ${v.min}, at most ${v.maxLoops}.${v.reviewer ? ` Independent check: ${v.reviewer === 'script' ? 'started by the script' : 'review file handed in, so the script cannot prove who wrote it'}.` : ''}</p></section>`;
+  };
+  const mainSteps = stepsOf(dir, workType, verdict);
   const { cur, text: status } = statusOf(mainSteps, verdict, ended, verdict ? verdict.loops : loops.length);
   const rowsHtml = rowsOf(mainSteps);
   // Setup sub-loops: folders named setup-<tool>/ inside the loop folder (one per approved install).
@@ -289,7 +316,7 @@ ${list.filter((st) => !st.prep).map((st) => `<div class="detail" id="d${st.i}" h
     const d = path.join(dir, e.name);
     const lg = fs.existsSync(path.join(d, 'loop-log.md')) ? fs.readFileSync(path.join(d, 'loop-log.md'), 'utf8') : '';
     const name = clean((lg.match(/^#\s*Loop log:\s*(.+)$/m) || [])[1] || e.name.replace(/^setup-/, 'Install '), 60);
-    const st = stepsOf(d, clean(field(lg, 'Work type'), 30) || 'Install');
+    const st = stepsOf(d, clean(field(lg, 'Work type'), 30) || 'Install', evaluate(d));
     const v = evaluate(d);
     const isDone = v?.status === 'complete';
     const isEnded = isDone || ['stopped', 'limit-reached'].includes(v?.status) || (!v && fs.existsSync(path.join(d, 'final-report.md')));
@@ -324,14 +351,15 @@ h2{font-size:13px;color:var(--mute);margin:0 0 10px;font-weight:600}
 .detail h3+h3,.detail h4,.detail h5{font-size:15px;margin:14px 0 4px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600}
 code{overflow-wrap:anywhere}
-.goal{padding:4px 0 14px}.goal ul{list-style:none;margin:0;padding:0}.goal p{color:var(--mute);margin:8px 0 0}.goal .met b{color:var(--ok)}.goal small{color:var(--mute)}
+.goal{padding:4px 0 14px}.goal p{color:var(--mute);margin:8px 0}.goal .met,.goal .ok{color:var(--ok)}.goal small{color:var(--mute)}.goal td:first-child{white-space:nowrap}
+.ask{border:2px solid #d4a72c;border-radius:12px;padding:12px 16px;margin:0 0 10px}.ask p{color:var(--ink);margin:4px 0 0}mark{border-radius:4px;padding:0 5px;font-size:12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .sub{margin-top:28px;border-top:3px solid var(--line);padding-top:8px}.subh{font-size:18px;color:var(--ink);margin:10px 0}.now.small{font-size:16px;padding:10px 14px}
 </style></head><body><main>
 <h1>Looping Dashboard</h1>
 <p class="assign">Looping Dashboard is assigned for your project: <b>${esc(project)}</b></p>
-<div class="now"><span class="dot${done || (!ended && cur && !cur.prep) ? '' : ' p'}"></span>${esc(status)}</div>
+<div class="now"><span class="dot${done || (!ended && verdict?.status !== 'waiting-approval' && cur && !cur.prep) ? '' : ' p'}"></span>${esc(status)}</div>
 ${checklist(verdict)}
-${rowsHtml || '<section class="loop"><h2>Loop 1</h2><div class="chain"><button class="step prep" disabled>Agenda 1<small>preparing…</small></button></div></section>'}
+${rowsHtml || (verdict?.status === 'waiting-approval' ? '' : '<section class="loop"><h2>Loop 1</h2><div class="chain"><button class="step prep" disabled>Agenda 1<small>preparing…</small></button></div></section>')}
 ${subs}
 </main>
 <script>{

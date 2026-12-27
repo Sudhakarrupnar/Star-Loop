@@ -7,12 +7,13 @@ description: Runs work in loops ("work looping") - every new agenda is built fro
 
 Looping research is a research method created by the user. Research is done in numbered loops.
 Each loop has an **Agenda** (what to research) and produces a **Report** (what was found).
-Two key rules:
+Key rules:
+0. **The user approves the checklist first.** No research, building or testing runs before that (see "The checklist").
 1. **Always start with Agenda 1.** Whenever looping research is called, first make Agenda 1 (how the work will be done). No research runs before Agenda 1 exists.
 2. **Agenda N is built from ALL previous agendas and reports** (Agenda 1..N-1 and Report 1..N-1), not only the last ones.
 The loop repeats until the stop goal is reached.
-3. **The script decides when the loop is complete, not you.** `scripts/loop-state.mjs` holds the completion
-   conditions and gives the verdict. Never write or say "complete" or "goal met" unless it prints `Status: complete`.
+3. **The script decides when the loop is complete, not you.** `scripts/loop-state.mjs` holds the checklist, the
+   proofs and the verdict. Never write or say "complete" or "goal met" unless it prints `Status: complete`.
 
 The loop works for any kind of work, not only research. Example, a security audit:
 Agenda 1 says how the audit will be done -> Audit 1 runs per Agenda 1 -> Report 1 ->
@@ -44,9 +45,48 @@ All keywords are in English: `work looping` (general), `looping research`, `loop
 Until dedicated variant skills exist, this skill runs all of them: the loop is the same, only the "run" step
 changes (research, test, build, audit or analysis) and the stop goal changes (see `references/loop-core.md`).
 
-## Autonomous mode (default)
+## The checklist (before any work)
 
-Once the user gives a task, run it to the result **without asking a single question and without interrupting the user**.
+The user must agree on what will be done and checked. Only then does the work start.
+
+1. **Understand the task.** Read what the user gave. If they named a reference (a website, an app, code), open it and
+   look at it properly first.
+2. **Write the checklist**: usually 10 to 15 points, fewer for a small task. Each point says what must be true at the end and how it is
+   checked, over the full depth of the task (for a website: design, each animation, each feature, phones, speed, errors).
+   Asked for something innovative or unusual: add the point "it is really new" (`references/test-methods.md`, part 3).
+3. **Create it** in the loop folder and build the dashboard, which shows it as a page:
+
+   ```bash
+   node <this-skill>/scripts/loop-state.mjs init loops/<topic-slug> --condition "point :: how it is checked" --condition "..."
+   node <this-skill>/scripts/build-dashboard.mjs loops/<topic-slug> --open
+   ```
+
+4. **Show it and wait.** Give the points in the chat too, in the user's language, with at most 5 short questions about what is
+   really unclear. Ask: "Is this right, or is something missing?" Then stop and wait for the answer.
+5. **The user wants changes:** `loop-state.mjs revise ... --input "their words" --condition "new point :: how" --drop C3`.
+   Build the dashboard and show the new version. Repeat until they agree.
+6. **The user agrees:** `loop-state.mjs approve ... --version N --words "their words"`. Only the user can agree. Silence, a
+   question or a new wish is not a yes. Never write words they did not say.
+
+A later wish from the user goes through `revise` and needs their yes again; finished loops stay.
+
+## What "Verified" means
+
+"Verified" is a fact the script can show, not a word the AI writes.
+
+| Shown as | What happened |
+|---|---|
+| Proven by a run | `loop-state.mjs run`: the script ran the command and it passed. Later loops must pass it again (`recheck`) |
+| Proven by the source | `loop-state.mjs source`: the script opened the page and found the exact words. It proves that the source says it, not that the source is right |
+| Judged, reviewer agreed | No machine can check it. The independent reviewer confirmed it by name |
+| Claimed, NOT proven | Everything else, whatever the report says |
+
+Use the first two wherever possible. In a report, mark a finding "Verified" only when you then prove it with `run` or `source`
+(target: its ID, such as R2-F1), or have the reviewer confirm it. If it turns out wrong: `downgrade`. Tell the user the same words.
+
+## Autonomous mode (default, after the approval)
+
+Once the user has approved the checklist, run to the result **without asking questions or interrupting the user**.
 - Do not wait for approval between steps. Do not ask the user to choose anything.
 - Where something is unclear, make the most reasonable assumption, write it in the "Assumptions" section of the
   current agenda or report, and continue. A later loop can correct it.
@@ -86,7 +126,7 @@ and get the user ready early. This applies to every work type.
    The dashboard shows each setup sub-loop under the main loop.
    Installing needs the AI to run commands on the user's computer; if it cannot, give the commands and mark the item "needs the user".
 
-## Step 0: Set up the loop (once, no questions)
+## Step 0: Set up the loop (once)
 
 Fill these in yourself from the user's request and context, and write them into the loop log
 (`templates/loop-log.md`). Where you guess, mark it "(assumed)".
@@ -100,15 +140,10 @@ Fill these in yourself from the user's request and context, and write them into 
 6. **Main metric and budget**: one main metric that shows progress toward the stop goal (T3) and a fixed budget per run (T5).
 7. **Loop 0 baseline**: write `baseline.md` (`templates/baseline.md`) with where things stand now, start `results.tsv` (`templates/results.tsv`) with loop 0, and create `lessons.md` (`templates/lessons.md`) (T1, T2, T12).
 
-8. **Completion conditions**: break the stop goal into a checklist of things that can each be checked, covering the full
-   depth of what the user asked (not only the easy part). Then create the state file:
-
-   ```bash
-   node <this-skill>/scripts/loop-state.mjs init loops/<topic-slug> --condition "..." --condition "..." --max-loops 10
-   ```
-
-   Add `--max-hours N` for a time limit. Add a condition found later with `add`. Never drop or soften a condition.
-   If you cannot run commands, keep the same checklist in the loop log and follow the same rules by hand.
+8. **Checklist**: follow "The checklist" above until the user approves it. Limits go into `init`: `--max-loops 10`
+   and, if wanted, `--max-hours N`. If you cannot run commands, keep the checklist in the chat and the loop log, and follow the same rules by hand.
+9. **Test methods**: after the approval, get them as described in `references/test-methods.md` and add them with `method`.
+   Agenda 1 comes after this.
 
 ## Step 1: Run one loop
 
@@ -141,15 +176,15 @@ For loop N:
    `node <this-skill>/scripts/loop-metrics.mjs loops/<topic-slug>` (add `--lower-is-better` when lower wins).
    Write PROCEED, REFINE or PIVOT in the report (T14). If it prints PLATEAU or CIRCUIT BREAKER, follow T15 or T16
    in the next agenda. Add general lessons to `lessons.md` (T12). Mark the step status in the loop log (T23).
-9. **Stop check (done by the script).** Go through the completion conditions one by one:
-   - Met: `loop-state.mjs tick loops/<topic-slug> C1 --evidence R2-F1` (a finding ID or a file; it must exist).
-   - No longer true: `loop-state.mjs untick loops/<topic-slug> C1`.
+9. **Test, then stop check (done by the script).** After Report N, try to prove every open point wrong with its methods:
+   `run`, `source`, or `result` for a judgement. Record failures as failures. Run `recheck` when old commands must pass again.
    Then run `loop-state.mjs next loops/<topic-slug>` and do what it prints:
    - `running` + "Run loop N+1": start the next loop at once. Its agenda covers everything listed as unfinished.
      After loops 3, 6, 9, ... also follow "The 3-loop rule".
-   - `running` + "Get an independent check": give a fresh reviewer (T17, T18) only the file paths and
-     `templates/review-template.md`. The reviewer writes `review-NN.md`; you do not write or change its verdict.
-     Record it with `loop-state.mjs review loops/<topic-slug>`. A failed loop stays failed: fix the problems in the next loop.
+   - `running` + "Get an independent check": let the script start the reviewer when a command-line AI is there:
+     `loop-state.mjs review loops/<topic-slug> --run -- claude -p --allowedTools "Read,Grep,Glob,Bash,WebFetch"`.
+     Otherwise give a fresh agent (T17, T18) only the file paths and `templates/review-template.md`; it writes `review-NN.md`,
+     you do not write or change it, and you record it with `loop-state.mjs review loops/<topic-slug>`. A failed loop stays failed: fix the problems in the next loop.
    - `complete`, `limit-reached` or `stopped`: go to Step 2.
    Copy the printed status into the "Stop check" of Report N.
 10. **Update the dashboard** (see "Dashboard"). Do this after every agenda and every report, so the dashboard grows with the loop.
@@ -183,7 +218,7 @@ When the script prints `complete`, `limit-reached` or `stopped` (if the user say
 
 | Mode | Behaviour |
 |---|---|
-| `auto` (default) | Runs to the result. Never pauses, never asks. |
+| `auto` (default) | After the checklist is approved: runs to the result, never pauses, never asks. |
 | `every-agenda` | Only if the user asks for it: shows each agenda and waits for approval. |
 | `every-report` | Only if the user asks for it: waits after each report. |
 
@@ -193,6 +228,8 @@ The user can type these (the dashboard shows them with a Copy button). Also acce
 
 | Command | What the AI does |
 |---|---|
+| `checklist ok` (or any clear yes) | Approves the checklist version shown and starts the work. |
+| anything missing or wrong in the checklist | Makes the next version and shows it. |
 | `looping research: mode auto` | Switches to `auto` (default) and continues. |
 | `looping research: approve agenda N` | In `every-agenda` mode: runs loop N with Agenda N as written. |
 | `looping research: mode every-agenda` | Switches to `every-agenda`. |
@@ -274,7 +311,8 @@ loops/<topic-slug>/
   report-02.md
   ...
   review-NN.md            # written by the independent reviewer
-  loop-state.json         # completion conditions and limits; change it only with loop-state.mjs
+  proofs/                 # output of every run and source check, saved by the script
+  loop-state.json         # checklist, approval, test methods and limits; change it only with loop-state.mjs
   final-report.md
   setup-<tool-slug>/      # one setup sub-loop per approved install (same files)
   dashboard/dashboard.html   # rebuilt after every agenda and report
