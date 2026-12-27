@@ -60,8 +60,9 @@ Leads that look promising for loop {N+1}.
 ## Stop check
 
 - Stop goal:
-- Met? yes / no
-- Reason:
+- Status printed by loop-state.mjs:
+- Conditions ticked in this loop:
+- Unfinished:
 - Independent check (T17, T18): not done / passed / failed, by (test, script or fresh reviewer)
 
 ## Assumptions

@@ -2,7 +2,8 @@
 
 - Loops run: {N}
 - Stop goal:
-- Why the loop stopped: goal met / user stopped / user chose to stop at a 3-loop check-in
+- Why the loop stopped: complete / stopped by the user / limit reached (as printed by loop-state.mjs)
+- Not finished: (copy the script's unfinished list; "nothing" only when complete)
 
 ## Result
 
