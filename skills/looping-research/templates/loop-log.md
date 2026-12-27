@@ -8,7 +8,7 @@
 - Stop goal:
 - Starting plan:
 - Main metric (T3): name, higher / lower is better
-- Completion conditions: see loop-state.json
+- Checklist: see loop-state.json (approved version, date)
 - Upper limit: 10 loops
 - Budget per run (T5):
 - Mode: auto (default) / every-agenda / every-report

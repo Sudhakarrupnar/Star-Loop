@@ -34,7 +34,7 @@ Then say a trigger word, for example: "looping research start karo: topic ...".
 
 | Skill | Status | Trigger words |
 |---|---|---|
-| [looping-research](skills/looping-research/SKILL.md) | Ready (v0.5), also runs the variants below until they get their own skill | "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering", "run loop" |
+| [looping-research](skills/looping-research/SKILL.md) | Ready (v0.6), also runs the variants below until they get their own skill | "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering", "run loop" |
 | looping-testing | Planned | |
 | looping-building | Planned | |
 | reverse-engineering loop | Planned | |
@@ -45,12 +45,20 @@ All skills share one base: [loop-core.md](skills/looping-research/references/loo
 
 Every loop can also use 25 extra techniques (T1 to T25) in [loop-techniques.md](skills/looping-research/references/loop-techniques.md): a loop 0 baseline, a results log with keep/discard, perspectives and expert questioning for agendas, PROCEED/REFINE/PIVOT decisions, plateau and circuit-breaker rules, an independent check before the loop may say "done", source checks for every number, and a novelty check. They were written for Star-Loop after studying the ten most-starred open-source AI loop projects. `scripts/loop-metrics.mjs` checks the results log for the best result, noise and plateaus.
 
-## When does a loop stop?
+## How it works
 
-Code decides, not the AI. `scripts/loop-state.mjs` calls a loop complete only when every completion condition is ticked
-with evidence, at least 3 loops are finished and a separate reviewer passed the result. At the upper limit (10 loops
-by default) it reports what is unfinished. The Claude Code plugin also has a Stop hook that keeps a running loop going.
-The script cannot prove that the reviewer was really independent or that the evidence is good; it checks that they exist.
+1. **Checklist.** You give a topic. The AI writes what it will do and check, and shows it as a page. You say what is missing; it
+   makes a new version. No work starts before you agree.
+2. **Test methods.** Star-Loop asks the AI for ways to prove each point wrong, on at least 3 different levels.
+3. **Loops.** Agenda, work, report, tests. At least 3 loops. Anything that fails goes into the next loop.
+4. **Proof.** The script runs the commands and opens the sources itself. "Verified" is shown only for that, or when the
+   independent reviewer confirmed it by name.
+5. **End.** Complete only when every point holds and the reviewer passed it. At the limit (10 loops by default) it says what is unfinished.
+
+`scripts/loop-state.mjs` decides all of this. In Claude Code the plugin also has a Stop hook that keeps an approved loop going.
+
+What it cannot prove: that a test is a good one, that a source is right, that nobody else has an idea, or that a review file
+handed in by hand came from someone independent. The dashboard says which kind of proof each point has. A "yes" is recorded by the AI with your words, so check them in `loop-state.json` if in doubt.
 
 Tests: `node --test tests/*.test.mjs`
 

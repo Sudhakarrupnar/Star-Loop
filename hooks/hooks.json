@@ -1,5 +1,5 @@
 {
-  "description": "Keeps a running Star-Loop going until its completion conditions, minimum loops and independent check are done.",
+  "description": "Keeps a running Star-Loop going until every checklist point, the minimum loops and the independent check are done.",
   "hooks": {
     "Stop": [
       {

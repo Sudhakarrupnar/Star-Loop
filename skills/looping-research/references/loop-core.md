@@ -6,14 +6,14 @@ looping building and reverse engineering loops. Each skill adds its own steps; t
 ## The core rules
 
 1. **Numbered loops.** Work happens in loop 1, 2, 3, ... Each loop has an input (agenda / plan) and an output (report).
-2. **Agenda first.** Every run starts by writing Agenda 1 (how the work will be done). Nothing runs before it.
+2. **Checklist, then agenda.** The user approves a checklist of what will be done and checked. Then Agenda 1 (how the work will be done). Nothing runs before them.
 3. **Cumulative memory.** Agenda N is built from ALL earlier agendas and reports (1..N-1). Never only the last one.
 4. **Traceability.** Every item in an output gets an ID (R{N}-F{k} for findings, R{N}-P{k} for problems). Every item in an input cites the IDs it came from.
 5. **Immutable history.** Old outputs are never edited. Corrections are written in the newest output and in the ledger.
 6. **One ledger.** A single "knowledge ledger" holds the current best picture, updated every loop, each line pointing to its source IDs.
-7. **Explicit stop goal.** The loop ends only when `scripts/loop-state.mjs` says so: every completion condition is met with evidence, at least 3 loops are finished and the independent check passed; or the user stops it; or the upper limit is reached, which is reported as not complete. Every output ends with a stop check.
-8. **Honest evidence.** Every claim is marked Verified, Likely or Unverified. No unverified claim is presented as fact.
-9. **Autonomous.** Once given a task, run to the result without asking questions or interrupting. Make assumptions, record them, continue. Only exception: warn once about risky or grey-area steps (continue if the user takes responsibility); decline clearly illegal or harmful steps and continue with the lawful work.
+7. **Explicit stop goal.** The loop ends only when `scripts/loop-state.mjs` says so: every checklist point passed its test methods, at least 3 loops are finished and the independent check passed; or the user stops it; or the upper limit is reached, which is reported as not complete. Every output ends with a stop check.
+8. **Honest evidence.** Every claim is marked Verified, Likely or Unverified. Verified needs a proof made by the script, or the reviewer's confirmation. No unverified claim is presented as fact.
+9. **Autonomous after the approval.** Once the user approved the checklist, run to the result without asking questions or interrupting. Make assumptions, record them, continue. Only exception: warn once about risky or grey-area steps (continue if the user takes responsibility); decline clearly illegal or harmful steps and continue with the lawful work.
 10. **3-loop rule.** At least 3 loops always run. With no result after 3 loops (and after 6, 9, ...), change the approach yourself, record why, and continue.
 11. **Requirements and setup.** Find the skills and software the task needs early, suggest checked sources (official or well-starred repos) with install commands in one batched offer, and install only after the user's yes, each in its own setup sub-loop (install, then verify ready).
 12. **Live dashboard.** After every agenda and report, rebuild the Archify dashboard (flowchart + hierarchy) so it grows with the loop.
