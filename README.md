@@ -34,7 +34,7 @@ Then say a trigger word, for example: "looping research start karo: topic ...".
 
 | Skill | Status | Trigger words |
 |---|---|---|
-| [looping-research](skills/looping-research/SKILL.md) | Ready (v0.6), also runs the variants below until they get their own skill | "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering", "run loop" |
+| [looping-research](skills/looping-research/SKILL.md) | Ready (v0.7), also runs the variants below until they get their own skill | "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering", "run loop" |
 | looping-testing | Planned | |
 | looping-building | Planned | |
 | reverse-engineering loop | Planned | |
@@ -50,12 +50,14 @@ Every loop can also use 25 extra techniques (T1 to T25) in [loop-techniques.md](
 1. **Checklist.** You give a topic. The AI writes what it will do and check, and shows it as a page. You say what is missing; it
    makes a new version. No work starts before you agree.
 2. **Test methods.** Star-Loop asks the AI for ways to prove each point wrong, on at least 3 different levels.
-3. **Loops.** Agenda, work, report, tests. At least 3 loops. Anything that fails goes into the next loop.
+3. **Loops.** Agenda, work, report, tests. At least 3 loops, and then as many as the vision needs: no fixed number. Anything that fails goes into the next loop.
 4. **Proof.** The script runs the commands and opens the sources itself. "Verified" is shown only for that, or when the
    independent reviewer confirmed it by name.
-5. **End.** Complete only when every point holds and the reviewer passed it. At the limit (10 loops by default) it says what is unfinished.
+5. **End.** Complete only when every point holds and the reviewer passed it. After 3 loops with nothing new it
+   changes the approach; after 6 it pauses, says what is unfinished and asks you. You can pause or stop it at any time, or set a limit yourself.
 
 `scripts/loop-state.mjs` decides all of this. In Claude Code the plugin also has a Stop hook that keeps an approved loop going.
+Ordinary work never starts a loop: it needs your trigger word or your yes, and then your approval of the checklist.
 
 What it cannot prove: that a test is a good one, that a source is right, that nobody else has an idea, or that a review file
 handed in by hand came from someone independent. The dashboard says which kind of proof each point has. A "yes" is recorded by the AI with your words, so check them in `loop-state.json` if in doubt.

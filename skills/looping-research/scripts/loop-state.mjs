@@ -13,7 +13,7 @@ export const MIN_LOOPS = 3;
 export const MIN_SETUP_LOOPS = 2; // setup-<tool>/ sub-loops: install, then check
 const MIN_LEVELS = 3; // test methods must come from at least this many different levels
 const STUCK_AFTER = 3; // the same method failed in this many loops in a row
-const DEFAULT_MAX_LOOPS = 10;
+const CHANGE_AFTER = 3, PAUSE_AFTER = 6; // loops in a row that brought nothing new
 const MODES = ['auto', 'every-agenda', 'every-report'];
 const pad = (n) => String(n).padStart(2, '0');
 const stateFile = (dir) => path.join(dir, 'loop-state.json');
@@ -76,6 +76,14 @@ function evidenceExists(dir, ref) {
   return p.startsWith(path.resolve(dir) + path.sep) && fs.existsSync(p) && fs.statSync(p).isFile();
 }
 
+// The last loop that brought something new: a method passed for the first time, or a finding of that loop was proven.
+// Passing again what already passed is not new. The count starts again when the user approves or resumes.
+function lastProgress(dir, s) {
+  const first = s.methods.map((m) => m.results.find((r) => r.result === 'pass')?.loop || 0);
+  const found = Object.entries(s.findings).filter(([, f]) => proofHolds(dir, f)).map(([id]) => Number(id.match(/^R(\d+)/)[1]));
+  return Math.max(s.countFrom || 0, ...first, ...found);
+}
+
 // The verdict is worked out from the files each time, so a hand-written "complete" has no effect.
 export function evaluate(dir, state = loadState(dir), now = Date.now()) {
   if (!state) return null;
@@ -132,7 +140,10 @@ export function evaluate(dir, state = loadState(dir), now = Date.now()) {
   else if (unproven.length) unfinished.push(`marked Verified without a proof: ${unproven.join(', ')}`);
 
   const readyForReview = approved && loops >= min && points.length > 0 && levels >= needLevels && !open.length && !review;
-  const overLoops = loops >= state.maxLoops;
+  const overLoops = !!state.maxLoops && loops >= state.maxLoops;
+  const quiet = Math.max(0, loops - lastProgress(dir, state));
+  const tested = methods.every((m) => outcome(m) === 'pass' || m.results.at(-1)?.loop === loops); // the last loop had its chance
+  const noProgress = !readyForReview && (quiet > PAUSE_AFTER || (quiet === PAUSE_AFTER && tested));
   const overTime = !!state.maxHours && !!state.approval && now - Date.parse(state.startedAt) >= state.maxHours * 3600e3;
   const noMethod = conditions.filter((c) => c.why === 'no test method yet').map((c) => c.id);
   let status, next;
@@ -151,6 +162,9 @@ export function evaluate(dir, state = loadState(dir), now = Date.now()) {
   } else if (state.paused) {
     status = 'paused';
     next = `Paused: ${state.paused}. Continue with the "resume" command.`;
+  } else if (noProgress) {
+    status = 'no-progress';
+    next = `${quiet} loops in a row brought nothing new, so the loop waits for the user. Tell them what was tried, what is unfinished and what would help. Run "resume" only when the user says to go on.`;
   } else {
     status = 'running';
     if (readyForReview) next = `Get an independent check of loop ${loops}: use "review --run" so that the script starts the reviewer itself, or let a fresh reviewer write review-${pad(loops)}.md and run "review".${unproven.length ? ` Marked Verified without a proof: ${unproven.join(', ')}. Prove them with "run" or "source", or the reviewer must confirm each one, or "downgrade" them.` : ''}`;
@@ -158,8 +172,9 @@ export function evaluate(dir, state = loadState(dir), now = Date.now()) {
     else if (noMethod.length || levels < needLevels) next = `Get test methods from the AI (references/test-methods.md) and add them with "method"${noMethod.length ? ` for ${noMethod.join(', ')}` : ''}. Then run loop ${loops + 1}.`;
     else next = `Run loop ${loops + 1}. Build its agenda from everything unfinished, then test every open point again: "run" or "source" where a machine can check it, "result" only for a judgement.`;
     if (stuck.length) next += ` ${stuck.join(', ')} failed in ${STUCK_AFTER} loops in a row: do not repeat the same fix. Change the approach (T15), or "retire" the method with a reason and add a better one.`;
+    if (quiet >= CHANGE_AFTER) next += ` ${quiet} loops in a row brought nothing new: change the approach now (T15). After ${PAUSE_AFTER} the loop pauses and asks the user.`;
   }
-  return { status, loops, min, maxLoops: state.maxLoops, maxHours: state.maxHours || null, mode: state.mode, next, unfinished, conditions, stuck, findings,
+  return { status, loops, min, maxLoops: state.maxLoops || null, maxHours: state.maxHours || null, quiet, mode: state.mode, next, unfinished, conditions, stuck, findings,
     reviewer: passed ? (review.startedBy === 'script' ? 'script' : 'file') : '',
     checklist: { version: state.checklist, approved, words: approved ? state.approval.words : '', history: state.history },
     methods: state.methods.filter((m) => m.retired || m.points.some((p) => points.some((c) => c.id === p))).map((m) => ({ id: m.id, level: m.level, text: m.text, points: m.points, outcome: m.retired ? 'retired' : outcome(m), retired: m.retired || '', kind: m.results.at(-1)?.kind || '', proof: m.results.at(-1)?.kind === 'run' ? m.results.at(-1).command.join(' ') : m.results.at(-1)?.url || '' })) };
@@ -245,7 +260,8 @@ export function saveState(dir, state) {
 
 const USAGE = `Usage: node loop-state.mjs <command> <loop-folder> [options]
 Checklist (before any work):
-  init <dir> --condition "point :: how it is checked" [--condition ...] [--max-loops ${DEFAULT_MAX_LOOPS}] [--max-hours N] [--mode auto]
+  init <dir> --condition "point :: how it is checked" [--condition ...] [--max-loops N] [--max-hours N] [--mode auto]
+      runs until every point holds; the limits are only for a user who asks for one
   revise <dir> --input "what the user said" [--condition "point :: how"] [--drop C2]    makes the next version
   approve <dir> --version N --words "what the user said"    only after the user agreed to that version
 Work:
@@ -262,7 +278,7 @@ Finish:
   add <dir> --condition "point :: how"   add a point found during the work
   review <dir>                           record review-NN.md of the last finished loop
   review <dir> --run -- claude -p ...    the script starts the reviewer: it gets the task on stdin, its answer is the review
-  limit <dir> --max-loops N | --max-hours N
+  limit <dir> --max-loops N | --max-hours N | --none    set a limit, or remove both
   mode <dir> auto|every-agenda|every-report
   pause <dir> "reason" | resume <dir> | stop <dir>`;
 
@@ -275,7 +291,7 @@ async function main() {
   if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) fail(`No such loop folder: ${dir}`);
   const opts = {}, pos = [];
   for (let i = 0; i < rest.length; i++) {
-    if (['--json', '--run'].includes(rest[i])) opts[rest[i].slice(2)] = [true];
+    if (['--json', '--run', '--none'].includes(rest[i])) opts[rest[i].slice(2)] = [true];
     else if (rest[i].startsWith('--')) {
       if (rest[i + 1] === undefined) fail(`${rest[i]} needs a value.`);
       (opts[rest[i].slice(2)] ||= []).push(rest[++i]);
@@ -304,7 +320,7 @@ async function main() {
     const mode = opts.mode?.[0] || 'auto';
     if (!MODES.includes(mode)) fail(`Mode must be one of: ${MODES.join(', ')}`);
     const at = new Date().toISOString();
-    s = { version: 2, startedAt: at, mode, maxLoops: maxLoops || DEFAULT_MAX_LOOPS, maxHours: maxHours || null,
+    s = { version: 2, startedAt: at, mode, maxLoops: maxLoops || null, maxHours: maxHours || null,
       checklist: 1, history: [{ version: 1, input: '', added: points.map((c) => c.id), dropped: [] }], approval: null,
       conditions: points, methods: [], findings: {}, reviews: [], paused: '', stopped: false };
     if (isSetup(dir)) s.approval = { version: 1, words: 'install approved by the user', at };
@@ -327,6 +343,7 @@ async function main() {
     const at = new Date().toISOString();
     if (!s.approval) s.startedAt = at; // the time limit starts with the work
     s.approval = { version: s.checklist, words: one('words'), at };
+    s.countFrom = finishedLoops(dir);
   } else if (cmd === 'add') {
     if (s.approval?.version !== s.checklist) fail('The checklist is not approved yet. Use "revise".');
     const points = newPoints('claude', s.conditions.length);
@@ -411,14 +428,15 @@ async function main() {
     }
     s.reviews.push({ loop: n, verdict: v, hash, confirmed, startedBy: opts.run ? 'script' : 'file', checked: snapshot(s), at: new Date().toISOString() });
   } else if (cmd === 'limit') {
-    if (!maxLoops && !maxHours) fail('limit needs --max-loops or --max-hours.');
+    if (!maxLoops && !maxHours && !opts.none) fail('limit needs --max-loops, --max-hours or --none.');
+    if (opts.none) s.maxLoops = s.maxHours = null;
     if (maxLoops) s.maxLoops = maxLoops;
     if (maxHours) s.maxHours = maxHours;
   } else if (cmd === 'mode') {
     if (!MODES.includes(pos[0])) fail(`Mode must be one of: ${MODES.join(', ')}`);
     s.mode = pos[0];
   } else if (cmd === 'pause') s.paused = pos.join(' ') || 'asked by the user';
-  else if (cmd === 'resume') { s.paused = ''; s.stopped = false; }
+  else if (cmd === 'resume') { s.paused = ''; s.stopped = false; s.countFrom = finishedLoops(dir); }
   else if (cmd === 'stop') s.stopped = true;
   else if (cmd !== 'next') fail(USAGE);
 
@@ -426,7 +444,7 @@ async function main() {
   rememberSession(dir);
   const r = evaluate(dir, s);
   if (opts.json) return console.log(JSON.stringify(r, null, 2));
-  console.log(`Status: ${r.status} (${r.loops} finished, at least ${r.min}, at most ${r.maxLoops}${r.maxHours ? `, ${r.maxHours} hours` : ''})`);
+  console.log(`Status: ${r.status} (${r.loops} finished, at least ${r.min}, ${r.maxLoops ? `at most ${r.maxLoops}` : 'no upper limit'}${r.maxHours ? `, ${r.maxHours} hours` : ''})`);
   console.log(`Checklist version ${r.checklist.version}: ${r.checklist.approved ? 'approved by the user' : 'NOT approved yet'}`);
   for (const c of r.conditions) console.log(`[${c.met ? 'x' : ' '}] ${c.id} ${c.text} | check: ${c.how}${c.met ? ` (${c.evidence.join(', ')})` : ''}`);
   for (const m of r.methods) console.log(`    ${m.id} [${m.level}] ${m.text} -> ${m.points.join(', ')}: ${m.outcome}`);

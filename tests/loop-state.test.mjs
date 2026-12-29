@@ -22,7 +22,7 @@ const no = (re, ...a) => { const r = cli(...a); assert.notEqual(r.status, 0, 'sh
 const status = (d) => JSON.parse(cli('next', d, '--json').stdout);
 const put = (d, f, t) => fs.writeFileSync(path.join(d, f), t);
 const folder = (name = 'topic') => { const d = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'star-')), name); fs.mkdirSync(d); put(d, 'loop-log.md', '# Loop log: T\n\n- Project: P\n- Stop goal: all "login" tests pass\n'); return d; };
-const loop = (d, n, state = 'Likely') => { for (const k of ['agenda', 'run', 'report']) put(d, `${k}-0${n}.md`, `# ${k}\n\n- Status: prepared\n\n| ID | Finding | Evidence | Status |\n|---|---|---|---|\n| R${n}-F1 | found | src | ${state} |\n\n- Met? yes\n`); };
+const loop = (d, n, state = 'Likely') => { for (const k of ['agenda', 'run', 'report']) put(d, `${k}-${String(n).padStart(2, '0')}.md`, `# ${k}\n\n- Status: prepared\n\n| ID | Finding | Evidence | Status |\n|---|---|---|---|\n| R${n}-F1 | found | src | ${state} |\n\n- Met? yes\n`); };
 const review = (d, n, v, ids = ['C1'], extra = '') => { put(d, `review-0${n}.md`, `# Check ${n} ${extra}\n\n- Verdict: ${v}\n\n${ids.map((i) => `| ${i} | yes | ran it |`).join('\n')}\n`); return cli('review', d); };
 const dash = (d, ...a) => { const r = node('build-dashboard.mjs', [d, ...a]); return { r, html: fs.readFileSync(path.join(d, 'dashboard/dashboard.html'), 'utf8') }; };
 const hook = (id = 'test-session') => { const r = node('stop-hook.mjs', [], { input: JSON.stringify({ session_id: id }) }); assert.equal(r.status, 0); return r.stdout ? JSON.parse(r.stdout) : null; };
@@ -141,6 +141,35 @@ test('limits report what is unfinished, and can be raised', () => {
   const f = path.join(d, 'loop-state.json');
   put(d, 'loop-state.json', JSON.stringify({ ...JSON.parse(fs.readFileSync(f)), maxHours: 1, startedAt: '2020-01-01T00:00:00Z', status: 'complete' }));
   assert.equal(status(d).status, 'limit-reached', 'a hand-written status has no effect');
+});
+
+test('no fixed number of rounds: it goes on past 10 loops while there is progress', () => {
+  const d = folder(); start(d);
+  assert.equal(status(d).maxLoops, null);
+  for (let n = 1; n <= 14; n++) { loop(d, n); if (n % 5 === 0) { ok('method', d, '--level', 'unit', '--text', `new ${n}`, '--for', 'C1'); ok('run', d, `M${3 + n / 5}`, '--', process.execPath, '-e', ''); } }
+  assert.equal(status(d).status, 'running');
+  assert.match(cli('next', d).stdout, /no upper limit/);
+  assert.match(dash(d, '--no-render').html, /no upper limit/);
+  ok('limit', d, '--max-loops', '12'); assert.equal(status(d).status, 'limit-reached');
+  ok('limit', d, '--none'); assert.equal(status(d).status, 'running');
+});
+
+test('nothing new: change the approach after 3 loops, pause and ask after 6, go on when the user says so', () => {
+  fs.rmSync(path.join(home, 'sessions'), { recursive: true, force: true });
+  const d = folder(); start(d); loop(d, 1); ok('run', d, 'M1', '--', process.execPath, '-e', '');
+  const turn = (n) => { loop(d, n); ok('recheck', d); for (const m of ['M2', 'M3']) ok('result', d, m, 'fail', '--evidence', `R${n}-F1`); };
+  for (const n of [2, 3]) turn(n);
+  assert.doesNotMatch(status(d).next, /nothing new/);
+  turn(4); assert.match(status(d).next, /3 loops in a row brought nothing new: change the approach/);
+  turn(5); turn(6); assert.equal(status(d).status, 'running');
+  loop(d, 7); assert.equal(status(d).status, 'running', 'loop 7 is not tested yet');
+  turn(7); assert.equal(status(d).status, 'no-progress');
+  assert.match(status(d).unfinished.join(), /C1: a/);
+  assert.match(dash(d, '--no-render').html, /nothing new in the last 6 loops\. Not complete; waiting for you/);
+  assert.equal(hook(), null, 'the Stop hook lets go');
+  ok('resume', d); assert.equal(status(d).status, 'running');
+  assert.equal(hook().decision, 'block');
+  ok('stop', d);
 });
 
 test('the dashboard never says met on its own, and quotes do not break the Archify view', () => {

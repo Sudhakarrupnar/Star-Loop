@@ -28,6 +28,14 @@ Fallback without plugins (copies the skills into `~/.claude/skills`):
 git clone --depth 1 https://github.com/Sudhakarrupnar/Star-Loop.git /tmp/Star-Loop && /tmp/Star-Loop/install.sh
 ```
 
+The fallback has no Stop hook, so Claude may stop between two loops. If the user wants loops to go on by themselves, add this
+to `~/.claude/settings.json` (keep what is there; use full paths, also for `node` if the app does not find it):
+
+```json
+{ "hooks": { "Stop": [ { "hooks": [ { "type": "command", "command": "/full/path/to/node",
+  "args": ["/Users/<name>/.claude/skills/looping-research/scripts/stop-hook.mjs"], "timeout": 15 } ] } ] } }
+```
+
 ## 2. You are an agent with a skills folder (Codex, Cursor, Gemini CLI, OpenCode and similar)
 
 ```bash

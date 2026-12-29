@@ -13,11 +13,18 @@
 
 ## Decided by Sudhakar (2026-12-27)
 
-- The stop decision is made in code: checklist points, at least 3 loops and an independent check. An upper limit reports what is unfinished.
+- The stop decision is made in code: checklist points, at least 3 loops and an independent check. An upper limit reports what is unfinished. (Changed on 2026-12-30: no upper limit unless the user sets one.)
 - The user approves a checklist before any work. It is changed until they agree.
 - Test methods come from the AI, on different levels, and the AI has to carry them out.
 - "Verified" is shown only with a proof made by the script or a named confirmation by the reviewer.
 - Something called new, or a domain called free, must be checked, not guessed.
+
+## Decided by Sudhakar (2026-12-30)
+
+- A loop runs only where it is needed. Ordinary work never starts one.
+- A started loop goes on until the vision (the approved checklist) is reached. There is no fixed number of rounds.
+
+Suggested by Claude, can be changed: after 3 loops with nothing new the approach changes, after 6 the loop pauses and asks.
 
 ## Still open
 
