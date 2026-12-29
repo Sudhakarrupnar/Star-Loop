@@ -1,6 +1,6 @@
 ---
 name: looping-research
-description: Runs work in loops ("work looping") - every new agenda is built from ALL previous agendas and reports, with a live Archify dashboard, until the stop goal is reached. Use when the user says "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering" or "run loop".
+description: Runs work in loops ("work looping") - every new agenda is built from ALL previous agendas and reports, with a live Archify dashboard, until the stop goal is reached. Use when the user says "work looping", "looping research", "loop research", "looping testing", "looping building", "looping security audit", "looping reverse engineering" or "run loop". Not for ordinary work: never start a loop unasked.
 ---
 
 # Looping Research
@@ -14,6 +14,12 @@ Key rules:
 The loop repeats until the stop goal is reached.
 3. **The script decides when the loop is complete, not you.** `scripts/loop-state.mjs` holds the checklist, the
    proofs and the verdict. Never write or say "complete" or "goal met" unless it prints `Status: complete`.
+
+**Only where a loop is needed.** Ordinary questions, fixes and single tasks are done directly, without a loop.
+Start one when the user asks for it. If a big open task would clearly gain from a loop, say so in one line and wait for their yes.
+
+**It runs until the vision is reached, not for a number of rounds.** The approved checklist is the user's vision in
+points that can be checked. There is no upper limit unless the user asks for one.
 
 The loop works for any kind of work, not only research. Example, a security audit:
 Agenda 1 says how the audit will be done -> Audit 1 runs per Agenda 1 -> Report 1 ->
@@ -136,12 +142,12 @@ Fill these in yourself from the user's request and context, and write them into 
 3. **Starting plan**: the user's plan, if any. It is input for Agenda 1, not a replacement. Agenda 1 is always written first (with `templates/agenda-template.md`) and says how the work will be done: scope, method, sources or tools, and what "done" looks like for loop 1.
 4. **Mode**: `auto` (default). See "Modes".
 5. **Loop rounds**: at least 3 loops always run (see "The 3-loop rule").
-   Upper limit: 10 loops unless the user gives another number of loops or a time limit.
+   No upper limit. Set one only when the user gives a number of loops or a time.
 6. **Main metric and budget**: one main metric that shows progress toward the stop goal (T3) and a fixed budget per run (T5).
 7. **Loop 0 baseline**: write `baseline.md` (`templates/baseline.md`) with where things stand now, start `results.tsv` (`templates/results.tsv`) with loop 0, and create `lessons.md` (`templates/lessons.md`) (T1, T2, T12).
 
-8. **Checklist**: follow "The checklist" above until the user approves it. Limits go into `init`: `--max-loops 10`
-   and, if wanted, `--max-hours N`. If you cannot run commands, keep the checklist in the chat and the loop log, and follow the same rules by hand.
+8. **Checklist**: follow "The checklist" above until the user approves it. Only if the user asked for a limit,
+   add `--max-loops N` or `--max-hours N` to `init`. If you cannot run commands, keep the checklist in the chat and the loop log, and follow the same rules by hand.
 9. **Test methods**: after the approval, get them as described in `references/test-methods.md` and add them with `method`.
    Agenda 1 comes after this.
 
@@ -185,6 +191,9 @@ For loop N:
      `loop-state.mjs review loops/<topic-slug> --run -- claude -p --allowedTools "Read,Grep,Glob,Bash,WebFetch"`.
      Otherwise give a fresh agent (T17, T18) only the file paths and `templates/review-template.md`; it writes `review-NN.md`,
      you do not write or change it, and you record it with `loop-state.mjs review loops/<topic-slug>`. A failed loop stays failed: fix the problems in the next loop.
+   - `no-progress`: 6 loops in a row brought nothing new, although the approach was changed after 3. Do not use up the
+     user's limit for nothing: tell them what was tried, what is unfinished and what would help, then wait.
+     Run `resume` only when they say to go on.
    - `complete`, `limit-reached` or `stopped`: go to Step 2.
    Copy the printed status into the "Stop check" of Report N.
 10. **Update the dashboard** (see "Dashboard"). Do this after every agenda and every report, so the dashboard grows with the loop.
@@ -239,13 +248,16 @@ The user can type these (the dashboard shows them with a Copy button). Also acce
 | `looping research: dashboard` | Rebuilds the dashboard and shows it again (opens it if it was closed). |
 
 Write every mode change in the loop log, and pass it to the script: `loop-state.mjs mode`, `pause`, `resume` or `stop`.
-To go past the limit, the user can raise it: `loop-state.mjs limit loops/<topic-slug> --max-loops 20`.
+If the user wants a limit: `loop-state.mjs limit loops/<topic-slug> --max-loops 20`. `--none` removes it, also from
+loops started with version 0.6 or older, which had a limit of 10.
 
 ## Stop hook (Claude Code plugin)
 
 Installed as a plugin in Claude Code, a Stop hook asks the same script each time Claude tries to stop. While the loop
-is `running` in `auto` mode, Claude is sent on to the next step. It lets go when nothing changed on 3 stops in a row,
-and says the loop is not complete. Other installs have no hook: there, run `next` yourself before you stop.
+is `running` in `auto` mode, Claude is sent on to the next step. It lets go when the loop is complete, paused or
+stopped, when 6 loops in a row brought nothing new, or when no file changed on 3 stops in a row (it then says the loop is
+not complete). Chats without a loop are not affected. The user can always press Esc, or type `looping research: pause`
+or `looping research: stop`. Other installs have no hook: there, run `next` yourself before you stop.
 
 ## Dashboard (Archify, required)
 
